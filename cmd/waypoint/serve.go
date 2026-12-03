@@ -14,16 +14,16 @@ import (
 
 // ServeCommand configures the Waypoint HTTP server command.
 type ServeCommand struct {
-	Port        int       `name:"port" default:"8080" env:"WAYPOINT_HTTP_PORT" required:"" help:"HTTP listen port."`
-	DatabaseURL string    `name:"database-url" env:"WAYPOINT_DATABASE_URL" required:"" help:"PostgreSQL connection URL."`
-	Migrate     bool      `name:"migrate" env:"WAYPOINT_MIGRATE" help:"Run database migrations on startup."`
-	JWT         JWTConfig `embed:"" prefix:"jwt." envprefix:"WAYPOINT_JWT_"`
+	Port        int       `name:"port"         default:"8080" env:"WAYPOINT_HTTP_PORT"    required:"" help:"HTTP listen port."`
+	DatabaseURL string    `name:"database-url"                env:"WAYPOINT_DATABASE_URL" required:"" help:"PostgreSQL connection URL."`
+	Migrate     bool      `name:"migrate"                     env:"WAYPOINT_MIGRATE"                  help:"Run database migrations on startup."`
+	JWT         JWTConfig `                                                                                                                      embed:"" prefix:"jwt." envprefix:"WAYPOINT_JWT_"`
 }
 
 // JWTConfig contains configuration parameters for JSON Web Token
 // (JWT) validation.
 type JWTConfig struct {
-	Issuer   string `name:"issuer" env:"ISSUER" required:"" help:"Trusted JWT issuer URL."`
+	Issuer   string `name:"issuer"   env:"ISSUER"   required:"" help:"Trusted JWT issuer URL."`
 	Audience string `name:"audience" env:"AUDIENCE" required:"" help:"Required JWT audience."`
 }
 

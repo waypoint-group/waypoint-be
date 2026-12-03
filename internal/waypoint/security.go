@@ -20,7 +20,11 @@ type apiSecurity struct {
 var _ api.SecurityHandler = (*apiSecurity)(nil)
 
 // HandleBearerAuth verifies the token once and resolves the local actor when needed.
-func (s *apiSecurity) HandleBearerAuth(ctx context.Context, operation api.OperationName, token api.BearerAuth) (context.Context, error) {
+func (s *apiSecurity) HandleBearerAuth(
+	ctx context.Context,
+	operation api.OperationName,
+	token api.BearerAuth,
+) (context.Context, error) {
 	_, claims, err := authn.ValidateJWT(token.Token, s.jwtConfig)
 	if err != nil {
 		return ctx, &api.HTTPError{Status: http.StatusUnauthorized, Message: "Unauthorized"}
@@ -33,11 +37,17 @@ func (s *apiSecurity) HandleBearerAuth(ctx context.Context, operation api.Operat
 	default:
 		actor, err := s.users.ReadUserByIdentity(ctx, claims.Issuer, claims.Subject)
 		if errors.Is(err, user.ErrNotFound) {
-			return ctx, &api.HTTPError{Status: http.StatusForbidden, Message: user.ErrForbidden.Error()}
+			return ctx, &api.HTTPError{
+				Status:  http.StatusForbidden,
+				Message: user.ErrForbidden.Error(),
+			}
 		}
 		if err != nil {
 			log.Printf("resolve actor identity: %v", err)
-			return ctx, &api.HTTPError{Status: http.StatusInternalServerError, Message: "internal server error"}
+			return ctx, &api.HTTPError{
+				Status:  http.StatusInternalServerError,
+				Message: "internal server error",
+			}
 		}
 		return authn.WithActorID(ctx, actor.ID), nil
 	}

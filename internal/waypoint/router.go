@@ -24,7 +24,11 @@ type apiHandler struct {
 }
 
 func newRouter(database *db.Database, services *Services, cfg *Config) (*http.ServeMux, error) {
-	handlers := &apiHandler{health.NewHandler(database), user.NewHandler(services.Users), workspace.NewHandler(services.Workspaces)}
+	handlers := &apiHandler{
+		health.NewHandler(database),
+		user.NewHandler(services.Users),
+		workspace.NewHandler(services.Workspaces),
+	}
 	security := &apiSecurity{users: services.Users, jwtConfig: cfg.JWT}
 	server, err := api.NewServer(handlers, security, api.WithErrorHandler(api.HandleError))
 	if err != nil {
