@@ -5,7 +5,7 @@
 - Go 1.27.1, as declared in `go.mod`.
 - Docker with Compose for the local database and Keycloak, and for integration tests (which use Testcontainers).
 - `just` for the repository shortcuts.
-- `sqlc` to regenerate database access code after editing query or schema source. `golangci-lint` is needed only for `just lint`.
+- `sqlc` to regenerate database access code after editing query or schema source. `golangci-lint` v2 is required for `just fmt`, `just lint`, and `just check`.
 
 For a running local stack and manual token workflow, see [local setup](local-setup.md). For frontend client configuration and social-login callbacks, see [frontend authentication](../frontend/auth.md).
 
@@ -21,11 +21,9 @@ Run these from the repository root:
 | `just test-unit`               | Run all packages without the integration build tag                   |
 | `just test`                    | Run with `-tags integration`; requires Docker                        |
 | `just vet`                     | Run `go vet ./...`                                                   |
-| `just fmt`                     | Run `go fmt .`                                                       |
-| `just lint`                    | Run golangci-lint (optional tool)                                    |
+| `just fmt`                     | Run `golangci-lint fmt ./...` using gofmt and golines                |
+| `just lint`                    | Run golangci-lint                                                    |
 | `just check`                   | Run format, vet, and integration tests                               |
-
-`just run` forwards arguments to `go run ./cmd/waypoint`. Direct equivalents are available in `justfile`. To inspect flags, use `go run ./cmd/waypoint --help` or `go run ./cmd/waypoint serve --help`.
 
 ## Tests
 

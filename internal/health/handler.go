@@ -18,7 +18,9 @@ func (h *Handler) Healthz(context.Context) (api.HealthzOK, error) {
 
 func (h *Handler) Readyz(ctx context.Context) (api.ReadyzRes, error) {
 	if err := h.database.Ping(ctx); err != nil {
-		return &api.ServiceUnavailable{Data: strings.NewReader(ErrDatabaseUnavailable.Error() + "\n")}, nil
+		return &api.ServiceUnavailable{
+			Data: strings.NewReader(ErrDatabaseUnavailable.Error() + "\n"),
+		}, nil
 	}
 	return &api.ReadyzOK{Data: strings.NewReader("READY")}, nil
 }

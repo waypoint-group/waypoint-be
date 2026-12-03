@@ -45,7 +45,8 @@ func TestUsers_CreateDuplicateUserName(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 
-	if response.StatusCode != http.StatusConflict || strings.TrimSpace(string(body)) != "user name already in use" {
+	if response.StatusCode != http.StatusConflict ||
+		strings.TrimSpace(string(body)) != "user name already in use" {
 		t.Fatalf("expected user name conflict, got %d: %s", response.StatusCode, body)
 	}
 
@@ -64,8 +65,15 @@ func TestUsers_CreateDuplicateIdentity(t *testing.T) {
 		t.Fatalf("log into Keycloak: %v", err)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/users",
-		strings.NewReader(`{"user_name":"another-profile","display_name":"Another Profile"}`), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/users",
+		strings.NewReader(
+			`{"user_name":"another-profile","display_name":"Another Profile"}`,
+		),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("repeat registration: %v", err)
 	}
@@ -195,7 +203,13 @@ func TestUsers_List(t *testing.T) {
 	uut := newWaypoint(t)
 
 	ada := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
-	linkedAda := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Ada Lovelace")
+	linkedAda := createTestUserChecked(
+		t,
+		uut,
+		"linked-ada@example.com",
+		"linked-ada",
+		"Ada Lovelace",
+	)
 	assertUsers(t, uut, []api.UserResponse{ada, linkedAda})
 }
 
@@ -210,7 +224,12 @@ func TestUsers_DeleteExistingUserMissingAuthorization(t *testing.T) {
 
 	if response.StatusCode != http.StatusUnauthorized {
 		payload, _ := io.ReadAll(response.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusUnauthorized, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusUnauthorized,
+			response.StatusCode,
+			payload,
+		)
 	}
 }
 
@@ -218,7 +237,13 @@ func TestUsers_DeleteInvalidID(t *testing.T) {
 	uut := newWaypoint(t)
 	_ = createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, "/users/invalid", nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		"/users/invalid",
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -229,7 +254,12 @@ func TestUsers_DeleteInvalidID(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
@@ -241,7 +271,13 @@ func TestUsers_DeleteOtherUser(t *testing.T) {
 	_ = createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	other := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	token := workspaceToken(t, "ada")
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, "/users/"+other.ID, nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		"/users/"+other.ID,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -252,7 +288,12 @@ func TestUsers_DeleteOtherUser(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusForbidden, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusForbidden,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != userapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", userapi.ErrForbidden, got)
@@ -263,7 +304,13 @@ func TestUsers_DeleteMissingUser(t *testing.T) {
 	uut := newWaypoint(t)
 	_ = createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, "/users/"+uuid.NewV7().String(), nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		"/users/"+uuid.NewV7().String(),
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -274,7 +321,12 @@ func TestUsers_DeleteMissingUser(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusForbidden, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusForbidden,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != userapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", userapi.ErrForbidden, got)
@@ -286,7 +338,13 @@ func TestUsers_Delete(t *testing.T) {
 	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	other := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	token := workspaceToken(t, "ada")
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, "/users/"+owner.ID, nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		"/users/"+owner.ID,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -297,7 +355,12 @@ func TestUsers_Delete(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusNoContent {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNoContent, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusNoContent,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if len(payload) != 0 {
 		t.Fatalf("expected empty body, got %s", payload)
@@ -323,7 +386,13 @@ func createTestUserChecked(
 		t.Fatalf("log into Keycloak: %v", err)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/users", bytes.NewReader(body), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/users",
+		bytes.NewReader(body),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("failed to create user: %v", err)
 	}
@@ -348,7 +417,13 @@ func createTestUserChecked(
 		t.Errorf("expected a valid user UUID, got %q: %v", user.ID, err)
 	}
 	if user.Email != email || user.UserName != userName || user.DisplayName != displayName {
-		t.Errorf("expected email %q, user name %q, and display name %q, got %+v", email, userName, displayName, user)
+		t.Errorf(
+			"expected email %q, user name %q, and display name %q, got %+v",
+			email,
+			userName,
+			displayName,
+			user,
+		)
 	}
 	if user.CreatedAt.IsZero() {
 		t.Error("expected a nonzero creation timestamp")
@@ -397,7 +472,13 @@ func assertUsers(t *testing.T, uut *testlib.TestWaypoint, want []api.UserRespons
 func TestUsers_CreateBlankUserName(t *testing.T) {
 	uut := newWaypoint(t)
 	token := workspaceToken(t, "ada")
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/users", strings.NewReader(`{"user_name":"  ","display_name":"Ada"}`), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/users",
+		strings.NewReader(`{"user_name":"  ","display_name":"Ada"}`),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("register invalid user: %v", err)
 	}
@@ -420,7 +501,13 @@ func TestUsers_CreateBlankUserName(t *testing.T) {
 func TestUsers_CreateBlankDisplayName(t *testing.T) {
 	uut := newWaypoint(t)
 	token := workspaceToken(t, "ada")
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/users", strings.NewReader(`{"user_name":"ada","display_name":"  "}`), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/users",
+		strings.NewReader(`{"user_name":"ada","display_name":"  "}`),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("register invalid user: %v", err)
 	}

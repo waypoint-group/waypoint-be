@@ -26,7 +26,10 @@ func NewService(database *db.Database) *Service {
 }
 
 // CreateUser atomically creates a profile and its external identity mapping.
-func (s *Service) CreateUser(ctx context.Context, input CreateUserInput) (_ *User, createUserError error) {
+func (s *Service) CreateUser(
+	ctx context.Context,
+	input CreateUserInput,
+) (_ *User, createUserError error) {
 	email := strings.TrimSpace(input.Email)
 	userName := strings.TrimSpace(input.UserName)
 	displayName := strings.TrimSpace(input.DisplayName)
@@ -109,7 +112,10 @@ func (s *Service) ReadUser(ctx context.Context, id uuid.UUID) (*User, error) {
 
 // ReadUserProfile retrieves a registered user profile matching both the identity
 // issuer and subject.
-func (s *Service) ReadUserProfile(ctx context.Context, issuer, subject string) (*UserProfile, error) {
+func (s *Service) ReadUserProfile(
+	ctx context.Context,
+	issuer, subject string,
+) (*UserProfile, error) {
 	user, err := s.ReadUserByIdentity(ctx, issuer, subject)
 	if err != nil {
 		return nil, err
@@ -122,7 +128,10 @@ func (s *Service) ReadUserProfile(ctx context.Context, issuer, subject string) (
 
 	workspaceMemberships := make([]WorkspaceMembership, 0, len(userWorkspaces))
 	for _, ws := range userWorkspaces {
-		workspaceMemberships = append(workspaceMemberships, WorkspaceMembership{WorkspaceID: ws.ID, WorkspaceName: ws.Name})
+		workspaceMemberships = append(
+			workspaceMemberships,
+			WorkspaceMembership{WorkspaceID: ws.ID, WorkspaceName: ws.Name},
+		)
 	}
 	return &UserProfile{
 		User:                 *user,
@@ -132,7 +141,10 @@ func (s *Service) ReadUserProfile(ctx context.Context, issuer, subject string) (
 
 // ReadUserByIdentity resolves the local user matching both the token issuer and subject.
 func (s *Service) ReadUserByIdentity(ctx context.Context, issuer, subject string) (*User, error) {
-	user, err := s.database.SelectUserByIdentity(ctx, sqlc.SelectUserByIdentityParams{Issuer: issuer, Subject: subject})
+	user, err := s.database.SelectUserByIdentity(
+		ctx,
+		sqlc.SelectUserByIdentityParams{Issuer: issuer, Subject: subject},
+	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound

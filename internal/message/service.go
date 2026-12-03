@@ -22,7 +22,10 @@ func NewService(database *db.Database) *Service {
 }
 
 // SendDirectMessage stores a nonempty message between distinct users.
-func (s *Service) SendDirectMessage(ctx context.Context, dm DirectMessage) (*SentDirectMessage, error) {
+func (s *Service) SendDirectMessage(
+	ctx context.Context,
+	dm DirectMessage,
+) (*SentDirectMessage, error) {
 	if dm.Body == "" {
 		return nil, ErrEmptyBody
 	}
@@ -51,7 +54,11 @@ func (s *Service) SendDirectMessage(ctx context.Context, dm DirectMessage) (*Sen
 }
 
 // UpdateDirectMessage replaces a message body with nonempty text.
-func (s *Service) UpdateDirectMessage(ctx context.Context, id uuid.UUID, newBody string) (*SentDirectMessage, error) {
+func (s *Service) UpdateDirectMessage(
+	ctx context.Context,
+	id uuid.UUID,
+	newBody string,
+) (*SentDirectMessage, error) {
 	if newBody == "" {
 		return nil, ErrEmptyBody
 	}
@@ -157,7 +164,10 @@ func (s *Service) DeleteDirectMessage(ctx context.Context, id uuid.UUID) error {
 }
 
 // SendChannelMessage stores a nonempty channel message or thread reply.
-func (s *Service) SendChannelMessage(ctx context.Context, cm ChannelMessage) (*SentChannelMessage, error) {
+func (s *Service) SendChannelMessage(
+	ctx context.Context,
+	cm ChannelMessage,
+) (*SentChannelMessage, error) {
 	if cm.Body == "" {
 		return nil, ErrEmptyBody
 	}
@@ -186,7 +196,11 @@ func (s *Service) SendChannelMessage(ctx context.Context, cm ChannelMessage) (*S
 }
 
 // UpdateChannelMessage replaces a message body with nonempty text.
-func (s *Service) UpdateChannelMessage(ctx context.Context, id uuid.UUID, newBody string) (*SentChannelMessage, error) {
+func (s *Service) UpdateChannelMessage(
+	ctx context.Context,
+	id uuid.UUID,
+	newBody string,
+) (*SentChannelMessage, error) {
 	if newBody == "" {
 		return nil, ErrEmptyBody
 	}
@@ -280,7 +294,10 @@ func (s *Service) ReadChannelMessagePage(
 }
 
 // ReadChannelThreadReplies returns replies ordered by creation time.
-func (s *Service) ReadChannelThreadReplies(ctx context.Context, threadRootID uuid.UUID) ([]SentChannelMessage, error) {
+func (s *Service) ReadChannelThreadReplies(
+	ctx context.Context,
+	threadRootID uuid.UUID,
+) ([]SentChannelMessage, error) {
 	messages, err := s.database.ListChannelThreadReplies(ctx, &threadRootID)
 	if err != nil {
 		return nil, fmt.Errorf("read channel thread replies: %w", err)

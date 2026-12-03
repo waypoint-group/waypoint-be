@@ -23,7 +23,12 @@ func TestWorkspaces_CreateMissingAuthorization(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.Request(t.Context(), http.MethodPost, "/workspaces", strings.NewReader("{}"))
+	response, err := uut.Request(
+		t.Context(),
+		http.MethodPost,
+		"/workspaces",
+		strings.NewReader("{}"),
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -31,7 +36,12 @@ func TestWorkspaces_CreateMissingAuthorization(t *testing.T) {
 
 	if response.StatusCode != http.StatusUnauthorized {
 		payload, _ := io.ReadAll(response.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusUnauthorized, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusUnauthorized,
+			response.StatusCode,
+			payload,
+		)
 	}
 	assertWorkspaceMemberships(t, uut, token, created)
 }
@@ -42,7 +52,13 @@ func TestWorkspaces_CreateInvalidToken(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/workspaces", strings.NewReader("{}"), "invalid-token")
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/workspaces",
+		strings.NewReader("{}"),
+		"invalid-token",
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -50,7 +66,12 @@ func TestWorkspaces_CreateInvalidToken(t *testing.T) {
 
 	if response.StatusCode != http.StatusUnauthorized {
 		payload, _ := io.ReadAll(response.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusUnauthorized, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusUnauthorized,
+			response.StatusCode,
+			payload,
+		)
 	}
 	assertWorkspaceMemberships(t, uut, token, created)
 }
@@ -61,7 +82,13 @@ func TestWorkspaces_CreateUnregisteredIdentity(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/workspaces", strings.NewReader("{}"), workspaceToken(t, "missing"))
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/workspaces",
+		strings.NewReader("{}"),
+		workspaceToken(t, "missing"),
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -72,7 +99,12 @@ func TestWorkspaces_CreateUnregisteredIdentity(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusForbidden, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusForbidden,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != userapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", userapi.ErrForbidden, got)
@@ -86,7 +118,13 @@ func TestWorkspaces_CreateMissingName(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/workspaces", strings.NewReader(`{}`), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/workspaces",
+		strings.NewReader(`{}`),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -94,7 +132,12 @@ func TestWorkspaces_CreateMissingName(t *testing.T) {
 
 	if response.StatusCode != http.StatusBadRequest {
 		payload, _ := io.ReadAll(response.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	assertWorkspaceMemberships(t, uut, token, created)
 }
@@ -105,7 +148,13 @@ func TestWorkspaces_CreateBlankName(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/workspaces", strings.NewReader(`{"name":"  "}`), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/workspaces",
+		strings.NewReader(`{"name":"  "}`),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -113,7 +162,12 @@ func TestWorkspaces_CreateBlankName(t *testing.T) {
 
 	if response.StatusCode != http.StatusBadRequest {
 		payload, _ := io.ReadAll(response.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	assertWorkspaceMemberships(t, uut, token, created)
 }
@@ -124,7 +178,13 @@ func TestWorkspaces_CreateMalformedJSON(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/workspaces", strings.NewReader(`{`), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/workspaces",
+		strings.NewReader(`{`),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -132,7 +192,12 @@ func TestWorkspaces_CreateMalformedJSON(t *testing.T) {
 
 	if response.StatusCode != http.StatusBadRequest {
 		payload, _ := io.ReadAll(response.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	assertWorkspaceMemberships(t, uut, token, created)
 }
@@ -143,7 +208,13 @@ func TestWorkspaces_GetInvalidID(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodGet, "/workspaces/"+"invalid", nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodGet,
+		"/workspaces/"+"invalid",
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -154,7 +225,12 @@ func TestWorkspaces_GetInvalidID(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
@@ -168,7 +244,13 @@ func TestWorkspaces_DeleteInvalidID(t *testing.T) {
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, "/workspaces/"+"invalid", nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		"/workspaces/"+"invalid",
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -179,7 +261,12 @@ func TestWorkspaces_DeleteInvalidID(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
@@ -194,7 +281,13 @@ func TestWorkspaces_AddMemberInvalidUserID(t *testing.T) {
 	created := createTestWorkspace(t, uut, token, "Engineering")
 	path := "/workspaces/" + created.ID.String()
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, path+"/users/"+"invalid", nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		path+"/users/"+"invalid",
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -205,7 +298,12 @@ func TestWorkspaces_AddMemberInvalidUserID(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
@@ -220,7 +318,13 @@ func TestWorkspaces_RemoveMemberInvalidUserID(t *testing.T) {
 	created := createTestWorkspace(t, uut, token, "Engineering")
 	path := "/workspaces/" + created.ID.String()
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, path+"/users/"+"invalid", nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		path+"/users/"+"invalid",
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -231,7 +335,12 @@ func TestWorkspaces_RemoveMemberInvalidUserID(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusBadRequest,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
@@ -246,7 +355,13 @@ func TestWorkspaces_AddMemberMissingUser(t *testing.T) {
 	created := createTestWorkspace(t, uut, token, "Engineering")
 	path := "/workspaces/" + created.ID.String()
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, path+"/users/"+uuid.NewV7().String(), nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		path+"/users/"+uuid.NewV7().String(),
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -257,7 +372,12 @@ func TestWorkspaces_AddMemberMissingUser(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusNotFound {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNotFound, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusNotFound,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrUserNotFound.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrUserNotFound, got)
@@ -272,7 +392,13 @@ func TestWorkspaces_RemoveMemberMissingUser(t *testing.T) {
 	created := createTestWorkspace(t, uut, token, "Engineering")
 	path := "/workspaces/" + created.ID.String()
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, path+"/users/"+uuid.NewV7().String(), nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		path+"/users/"+uuid.NewV7().String(),
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -283,9 +409,16 @@ func TestWorkspaces_RemoveMemberMissingUser(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusNotFound {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNotFound, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusNotFound,
+			response.StatusCode,
+			payload,
+		)
 	}
-	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrWorkspaceMemberNotFound.Error() {
+	if got := strings.TrimSpace(
+		string(payload),
+	); got != workspaceapi.ErrWorkspaceMemberNotFound.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrWorkspaceMemberNotFound, got)
 	}
 	assertWorkspaceMemberships(t, uut, token, created)
@@ -301,7 +434,8 @@ func TestWorkspaces_Create(t *testing.T) {
 	if created.Name != "Engineering" || created.ID == (uuid.UUID{}) || created.CreatedAt.IsZero() {
 		t.Fatalf("unexpected workspace: %+v", created)
 	}
-	if len(created.Members) != 1 || created.Members[0].UserID.String() != owner.ID || created.Members[0].Role != workspaceapi.WorkspaceRoleOwner {
+	if len(created.Members) != 1 || created.Members[0].UserID.String() != owner.ID ||
+		created.Members[0].Role != workspaceapi.WorkspaceRoleOwner {
 		t.Fatalf("expected creator as sole owner, got %+v", created.Members)
 	}
 
@@ -328,7 +462,12 @@ func TestWorkspaces_GetNonMember(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusForbidden, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusForbidden,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
@@ -346,7 +485,13 @@ func TestWorkspaces_AddMember(t *testing.T) {
 	memberToken := workspaceToken(t, "linked-ada")
 	membershipPath := path + "/users/" + member.ID
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -363,7 +508,8 @@ func TestWorkspaces_AddMember(t *testing.T) {
 	if err := json.NewDecoder(response.Body).Decode(&added); err != nil {
 		t.Fatal(err)
 	}
-	if added.UserID.String() != member.ID || added.Role != workspaceapi.WorkspaceRoleMember || added.WorkspaceID != created.ID {
+	if added.UserID.String() != member.ID || added.Role != workspaceapi.WorkspaceRoleMember ||
+		added.WorkspaceID != created.ID {
 		t.Fatalf("unexpected membership: %+v", added)
 	}
 
@@ -379,7 +525,13 @@ func TestWorkspaces_GetMember(t *testing.T) {
 	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	memberToken := workspaceToken(t, "linked-ada")
 	membershipPath := path + "/users/" + member.ID
-	addMemberResponse, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	addMemberResponse, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -387,9 +539,16 @@ func TestWorkspaces_GetMember(t *testing.T) {
 
 	if addMemberResponse.StatusCode != http.StatusCreated {
 		addMemberBody, _ := io.ReadAll(addMemberResponse.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, addMemberResponse.StatusCode, addMemberBody)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusCreated,
+			addMemberResponse.StatusCode,
+			addMemberBody,
+		)
 	}
-	if got := addMemberResponse.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+	if got := addMemberResponse.Header.Get(
+		"Content-Type",
+	); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
@@ -423,7 +582,13 @@ func TestWorkspaces_AddExistingMember(t *testing.T) {
 	path := "/workspaces/" + created.ID.String()
 	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	membershipPath := path + "/users/" + member.ID
-	addMemberResponse, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	addMemberResponse, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -431,13 +596,26 @@ func TestWorkspaces_AddExistingMember(t *testing.T) {
 
 	if addMemberResponse.StatusCode != http.StatusCreated {
 		addMemberBody, _ := io.ReadAll(addMemberResponse.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, addMemberResponse.StatusCode, addMemberBody)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusCreated,
+			addMemberResponse.StatusCode,
+			addMemberBody,
+		)
 	}
-	if got := addMemberResponse.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+	if got := addMemberResponse.Header.Get(
+		"Content-Type",
+	); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -448,7 +626,12 @@ func TestWorkspaces_AddExistingMember(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusConflict {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusConflict, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusConflict,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrAlreadyMember.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrAlreadyMember, got)
@@ -464,7 +647,13 @@ func TestWorkspaces_DeleteAsMember(t *testing.T) {
 	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	memberToken := workspaceToken(t, "linked-ada")
 	membershipPath := path + "/users/" + member.ID
-	addMemberResponse, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	addMemberResponse, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -472,13 +661,26 @@ func TestWorkspaces_DeleteAsMember(t *testing.T) {
 
 	if addMemberResponse.StatusCode != http.StatusCreated {
 		addMemberBody, _ := io.ReadAll(addMemberResponse.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, addMemberResponse.StatusCode, addMemberBody)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusCreated,
+			addMemberResponse.StatusCode,
+			addMemberBody,
+		)
 	}
-	if got := addMemberResponse.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+	if got := addMemberResponse.Header.Get(
+		"Content-Type",
+	); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, path, nil, memberToken)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		path,
+		nil,
+		memberToken,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -489,7 +691,12 @@ func TestWorkspaces_DeleteAsMember(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusForbidden, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusForbidden,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
@@ -505,7 +712,13 @@ func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	memberToken := workspaceToken(t, "linked-ada")
 	membershipPath := path + "/users/" + member.ID
-	addMemberResponse, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	addMemberResponse, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -513,13 +726,26 @@ func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 
 	if addMemberResponse.StatusCode != http.StatusCreated {
 		addMemberBody, _ := io.ReadAll(addMemberResponse.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, addMemberResponse.StatusCode, addMemberBody)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusCreated,
+			addMemberResponse.StatusCode,
+			addMemberBody,
+		)
 	}
-	if got := addMemberResponse.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+	if got := addMemberResponse.Header.Get(
+		"Content-Type",
+	); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, membershipPath, nil, memberToken)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		membershipPath,
+		nil,
+		memberToken,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -530,7 +756,12 @@ func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusForbidden, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusForbidden,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
@@ -546,7 +777,13 @@ func TestWorkspaces_AddMemberAsMember(t *testing.T) {
 	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	memberToken := workspaceToken(t, "linked-ada")
 	membershipPath := path + "/users/" + member.ID
-	addMemberResponse, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	addMemberResponse, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -554,13 +791,26 @@ func TestWorkspaces_AddMemberAsMember(t *testing.T) {
 
 	if addMemberResponse.StatusCode != http.StatusCreated {
 		addMemberBody, _ := io.ReadAll(addMemberResponse.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, addMemberResponse.StatusCode, addMemberBody)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusCreated,
+			addMemberResponse.StatusCode,
+			addMemberBody,
+		)
 	}
-	if got := addMemberResponse.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+	if got := addMemberResponse.Header.Get(
+		"Content-Type",
+	); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, path+"/users/"+owner.ID, nil, memberToken)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		path+"/users/"+owner.ID,
+		nil,
+		memberToken,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -571,7 +821,12 @@ func TestWorkspaces_AddMemberAsMember(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusForbidden, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusForbidden,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
@@ -586,7 +841,13 @@ func TestWorkspaces_RemoveOwner(t *testing.T) {
 	path := "/workspaces/" + created.ID.String()
 	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	membershipPath := path + "/users/" + member.ID
-	addMemberResponse, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	addMemberResponse, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -594,13 +855,26 @@ func TestWorkspaces_RemoveOwner(t *testing.T) {
 
 	if addMemberResponse.StatusCode != http.StatusCreated {
 		addMemberBody, _ := io.ReadAll(addMemberResponse.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, addMemberResponse.StatusCode, addMemberBody)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusCreated,
+			addMemberResponse.StatusCode,
+			addMemberBody,
+		)
 	}
-	if got := addMemberResponse.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+	if got := addMemberResponse.Header.Get(
+		"Content-Type",
+	); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, path+"/users/"+owner.ID, nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		path+"/users/"+owner.ID,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -611,7 +885,12 @@ func TestWorkspaces_RemoveOwner(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusConflict {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusConflict, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusConflict,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrOwnerRemoval.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrOwnerRemoval, got)
@@ -627,7 +906,13 @@ func TestWorkspaces_RemoveMember(t *testing.T) {
 	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	memberToken := workspaceToken(t, "linked-ada")
 	membershipPath := path + "/users/" + member.ID
-	addMemberResponse, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, membershipPath, nil, token)
+	addMemberResponse, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -635,13 +920,26 @@ func TestWorkspaces_RemoveMember(t *testing.T) {
 
 	if addMemberResponse.StatusCode != http.StatusCreated {
 		addMemberBody, _ := io.ReadAll(addMemberResponse.Body)
-		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, addMemberResponse.StatusCode, addMemberBody)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusCreated,
+			addMemberResponse.StatusCode,
+			addMemberBody,
+		)
 	}
-	if got := addMemberResponse.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
+	if got := addMemberResponse.Header.Get(
+		"Content-Type",
+	); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodDelete, membershipPath, nil, token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodDelete,
+		membershipPath,
+		nil,
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -652,7 +950,12 @@ func TestWorkspaces_RemoveMember(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusNoContent {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNoContent, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusNoContent,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if len(payload) != 0 {
 		t.Fatalf("expected empty body, got %s", payload)
@@ -678,7 +981,12 @@ func TestWorkspaces_Delete(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusNoContent {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNoContent, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusNoContent,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if len(payload) != 0 {
 		t.Fatalf("expected empty body, got %s", payload)
@@ -703,7 +1011,12 @@ func TestWorkspaces_GetMissing(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusNotFound {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNotFound, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusNotFound,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrWorkspaceNotFound.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrWorkspaceNotFound, got)
@@ -727,7 +1040,12 @@ func TestWorkspaces_DeleteMissing(t *testing.T) {
 		t.Fatalf("read response: %v", err)
 	}
 	if response.StatusCode != http.StatusNotFound {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNotFound, response.StatusCode, payload)
+		t.Fatalf(
+			"expected status %d, got %d: %s",
+			http.StatusNotFound,
+			response.StatusCode,
+			payload,
+		)
 	}
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrWorkspaceNotFound.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrWorkspaceNotFound, got)
@@ -745,7 +1063,11 @@ func workspaceToken(t *testing.T, username string) string {
 }
 
 // createTestWorkspace creates a workspace through the authenticated HTTP API.
-func createTestWorkspace(t *testing.T, uut *testlib.TestWaypoint, token, name string) workspaceapi.Workspace {
+func createTestWorkspace(
+	t *testing.T,
+	uut *testlib.TestWaypoint,
+	token, name string,
+) workspaceapi.Workspace {
 	t.Helper()
 
 	body, err := json.Marshal(api.CreateWorkspaceRequest{Name: name})
@@ -753,7 +1075,13 @@ func createTestWorkspace(t *testing.T, uut *testlib.TestWaypoint, token, name st
 		t.Fatal(err)
 	}
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodPost, "/workspaces", bytes.NewReader(body), token)
+	response, err := uut.RequestWithAccessToken(
+		t.Context(),
+		http.MethodPost,
+		"/workspaces",
+		bytes.NewReader(body),
+		token,
+	)
 	if err != nil {
 		t.Fatalf("send request: %v", err)
 	}
@@ -775,7 +1103,12 @@ func createTestWorkspace(t *testing.T, uut *testlib.TestWaypoint, token, name st
 }
 
 // assertWorkspaceMemberships keeps workspace-related /me assertions in this suite.
-func assertWorkspaceMemberships(t *testing.T, uut *testlib.TestWaypoint, token string, expected ...workspaceapi.Workspace) {
+func assertWorkspaceMemberships(
+	t *testing.T,
+	uut *testlib.TestWaypoint,
+	token string,
+	expected ...workspaceapi.Workspace,
+) {
 	t.Helper()
 
 	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodGet, "/me", nil, token)
@@ -797,7 +1130,11 @@ func assertWorkspaceMemberships(t *testing.T, uut *testlib.TestWaypoint, token s
 	}
 
 	if profile.WorkspaceMemberships == nil || len(profile.WorkspaceMemberships) != len(expected) {
-		t.Fatalf("expected %d memberships in a JSON array, got %+v", len(expected), profile.WorkspaceMemberships)
+		t.Fatalf(
+			"expected %d memberships in a JSON array, got %+v",
+			len(expected),
+			profile.WorkspaceMemberships,
+		)
 	}
 
 	for i, want := range expected {

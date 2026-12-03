@@ -15,12 +15,18 @@ type Handler struct{ service *Service }
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
 
-func (h *Handler) CreateWorkspace(ctx context.Context, req *api.CreateWorkspaceRequest) (api.CreateWorkspaceRes, error) {
+func (h *Handler) CreateWorkspace(
+	ctx context.Context,
+	req *api.CreateWorkspaceRequest,
+) (api.CreateWorkspaceRes, error) {
 	actor, ok := authn.ActorID(ctx)
 	if !ok {
 		return nil, errors.New("missing actor in context")
 	}
-	result, err := h.service.CreateWorkspace(ctx, CreateWorkspaceInput{Name: req.Name, ActorID: actor})
+	result, err := h.service.CreateWorkspace(
+		ctx,
+		CreateWorkspaceInput{Name: req.Name, ActorID: actor},
+	)
 	if err != nil {
 		return nil, responseError(err)
 	}
@@ -28,12 +34,18 @@ func (h *Handler) CreateWorkspace(ctx context.Context, req *api.CreateWorkspaceR
 	return &response, nil
 }
 
-func (h *Handler) GetWorkspace(ctx context.Context, params api.GetWorkspaceParams) (api.GetWorkspaceRes, error) {
+func (h *Handler) GetWorkspace(
+	ctx context.Context,
+	params api.GetWorkspaceParams,
+) (api.GetWorkspaceRes, error) {
 	actor, ok := authn.ActorID(ctx)
 	if !ok {
 		return nil, errors.New("missing actor in context")
 	}
-	result, err := h.service.ReadWorkspace(ctx, ReadWorkspaceInput{WorkspaceID: uuid.UUID(params.WorkspaceID), ActorID: actor})
+	result, err := h.service.ReadWorkspace(
+		ctx,
+		ReadWorkspaceInput{WorkspaceID: uuid.UUID(params.WorkspaceID), ActorID: actor},
+	)
 	if err != nil {
 		return nil, responseError(err)
 	}
@@ -41,35 +53,65 @@ func (h *Handler) GetWorkspace(ctx context.Context, params api.GetWorkspaceParam
 	return &response, nil
 }
 
-func (h *Handler) AddWorkspaceMember(ctx context.Context, params api.AddWorkspaceMemberParams) (api.AddWorkspaceMemberRes, error) {
+func (h *Handler) AddWorkspaceMember(
+	ctx context.Context,
+	params api.AddWorkspaceMemberParams,
+) (api.AddWorkspaceMemberRes, error) {
 	actor, ok := authn.ActorID(ctx)
 	if !ok {
 		return nil, errors.New("missing actor in context")
 	}
-	result, err := h.service.AddWorkspaceMember(ctx, AddWorkspaceMemberInput{WorkspaceID: uuid.UUID(params.WorkspaceID), UserID: uuid.UUID(params.UserID), ActorID: actor})
+	result, err := h.service.AddWorkspaceMember(
+		ctx,
+		AddWorkspaceMemberInput{
+			WorkspaceID: uuid.UUID(params.WorkspaceID),
+			UserID:      uuid.UUID(params.UserID),
+			ActorID:     actor,
+		},
+	)
 	if err != nil {
 		return nil, responseError(err)
 	}
-	return &api.WorkspaceMember{WorkspaceID: googleuuid.UUID(result.WorkspaceID), UserID: googleuuid.UUID(result.UserID), Role: api.WorkspaceMemberRole(result.Role)}, nil
+	return &api.WorkspaceMember{
+		WorkspaceID: googleuuid.UUID(result.WorkspaceID),
+		UserID:      googleuuid.UUID(result.UserID),
+		Role:        api.WorkspaceMemberRole(result.Role),
+	}, nil
 }
 
-func (h *Handler) RemoveWorkspaceMember(ctx context.Context, params api.RemoveWorkspaceMemberParams) (api.RemoveWorkspaceMemberRes, error) {
+func (h *Handler) RemoveWorkspaceMember(
+	ctx context.Context,
+	params api.RemoveWorkspaceMemberParams,
+) (api.RemoveWorkspaceMemberRes, error) {
 	actor, ok := authn.ActorID(ctx)
 	if !ok {
 		return nil, errors.New("missing actor in context")
 	}
-	if err := h.service.RemoveWorkspaceMember(ctx, RemoveWorkspaceMemberInput{WorkspaceID: uuid.UUID(params.WorkspaceID), UserID: uuid.UUID(params.UserID), ActorID: actor}); err != nil {
+	if err := h.service.RemoveWorkspaceMember(
+		ctx,
+		RemoveWorkspaceMemberInput{
+			WorkspaceID: uuid.UUID(params.WorkspaceID),
+			UserID:      uuid.UUID(params.UserID),
+			ActorID:     actor,
+		},
+	); err != nil {
 		return nil, responseError(err)
 	}
 	return &api.RemoveWorkspaceMemberNoContent{}, nil
 }
 
-func (h *Handler) DeleteWorkspace(ctx context.Context, params api.DeleteWorkspaceParams) (api.DeleteWorkspaceRes, error) {
+func (h *Handler) DeleteWorkspace(
+	ctx context.Context,
+	params api.DeleteWorkspaceParams,
+) (api.DeleteWorkspaceRes, error) {
 	actor, ok := authn.ActorID(ctx)
 	if !ok {
 		return nil, errors.New("missing actor in context")
 	}
-	if err := h.service.DeleteWorkspace(ctx, DeleteWorkspaceInput{WorkspaceID: uuid.UUID(params.WorkspaceID), ActorID: actor}); err != nil {
+	if err := h.service.DeleteWorkspace(
+		ctx,
+		DeleteWorkspaceInput{WorkspaceID: uuid.UUID(params.WorkspaceID), ActorID: actor},
+	); err != nil {
 		return nil, responseError(err)
 	}
 	return &api.DeleteWorkspaceNoContent{}, nil

@@ -72,7 +72,10 @@ func NewKeycloak() (*Keycloak, error) {
 	stopCancelKeys := context.AfterFunc(parent, cancelKeys)
 	defer stopCancelKeys()
 
-	keys, err := keyfunc.NewDefaultCtx(keysCtx, []string{issuerURL + "/protocol/openid-connect/certs"})
+	keys, err := keyfunc.NewDefaultCtx(
+		keysCtx,
+		[]string{issuerURL + "/protocol/openid-connect/certs"},
+	)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("create Keycloak key resolver: %w", err), kc.Close())
 	}

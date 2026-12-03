@@ -45,7 +45,10 @@ func (s *Service) CreateWorkspace(
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
-			createWorkspaceError = errors.Join(createWorkspaceError, fmt.Errorf("rollback transaction: %w", err))
+			createWorkspaceError = errors.Join(
+				createWorkspaceError,
+				fmt.Errorf("rollback transaction: %w", err),
+			)
 		}
 	}()
 
@@ -88,7 +91,10 @@ func (s *Service) ReadWorkspace(
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
-			readWorkspaceError = errors.Join(readWorkspaceError, fmt.Errorf("rollback transaction: %w", err))
+			readWorkspaceError = errors.Join(
+				readWorkspaceError,
+				fmt.Errorf("rollback transaction: %w", err),
+			)
 		}
 	}()
 
@@ -136,7 +142,10 @@ func (s *Service) AddWorkspaceMember(
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
-			addWorkspaceMemberError = errors.Join(addWorkspaceMemberError, fmt.Errorf("rollback transaction: %w", err))
+			addWorkspaceMemberError = errors.Join(
+				addWorkspaceMemberError,
+				fmt.Errorf("rollback transaction: %w", err),
+			)
 		}
 	}()
 
@@ -276,7 +285,10 @@ func (s *Service) DeleteWorkspace(
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
-			deleteWorkspaceError = errors.Join(deleteWorkspaceError, fmt.Errorf("rollback transaction: %w", err))
+			deleteWorkspaceError = errors.Join(
+				deleteWorkspaceError,
+				fmt.Errorf("rollback transaction: %w", err),
+			)
 		}
 	}()
 
@@ -291,7 +303,10 @@ func (s *Service) DeleteWorkspace(
 		return fmt.Errorf("lock workspace: %w", err)
 	}
 	// Make sure action was performed by the owner.
-	actor, err := tx.SelectWorkspaceMember(ctx, sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.ActorID})
+	actor, err := tx.SelectWorkspaceMember(
+		ctx,
+		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.ActorID},
+	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrForbidden
