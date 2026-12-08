@@ -27,7 +27,7 @@ Run these from the repository root:
 
 ## Tests
 
-Unit tests live beside the packages they exercise. Integration tests are under `tests/integration` and have the `integration` build tag. Their `TestMain` starts one PostgreSQL and one Keycloak container; each Waypoint fixture gets its own database in the shared PostgreSQL container. Docker must be running and able to pull the images.
+Unit tests live beside the packages they exercise. Integration tests are under `tests/integration` and have the `integration` build tag. Their environment owns lazily initialized test containers. Each starts at most once, only when requested; each Waypoint fixture gets its own database in the shared PostgreSQL container.
 
 Run one integration test with, for example, `go test -tags integration ./tests/integration -run TestHealth` (replace the test name with one present in the package). Tests use a separate test realm in `tests/testlib/testdata/waypoint-test-realm.json`; local Compose realm settings are imported from [waypoint-dev-realm.json](../../tests/testlib/testdata/waypoint-dev-realm.json).
 

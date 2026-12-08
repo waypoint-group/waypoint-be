@@ -15,34 +15,30 @@ import (
 	"github.com/waypoint-group/waypoint-be/internal/waypoint"
 )
 
-// TestEnvironment owns shared containers. Close it after every instance has closed.
+// TestEnvironment owns shared containers.
+//
+// Close it after every instance has closed.
 type TestEnvironment struct {
-	postgres *Postgres
-	keycloak *Keycloak
+	postgres *lazyContainer[*Postgres]
+	keycloak *lazyContainer[*Keycloak]
 }
 
-func NewEnvironment() (*TestEnvironment, error) {
-	e := &TestEnvironment{}
-	var err error
-
-	e.postgres, err = NewPostgres()
-	if err != nil {
-		return nil, fmt.Errorf("failed to start postgres: %w", err)
+// NewEnvironment creates a test suite owner without starting any containers.
+//
+// Containers for any given resource are started on first use.
+func NewEnvironment() *TestEnvironment {
+	return &TestEnvironment{
+		postgres: newLazyContainer(NewPostgres),
+		keycloak: newLazyContainer(NewKeycloak),
 	}
-
-	e.keycloak, err = NewKeycloak()
-	if err != nil {
-		return nil, errors.Join(
-			fmt.Errorf("failed to start keycloak: %w", err),
-			e.Close(),
-		)
-	}
-
-	return e, nil
 }
 
-func (e *TestEnvironment) Keycloak() *Keycloak {
-	return e.keycloak
+func (e *TestEnvironment) Postgres() (*Postgres, error) {
+	return e.postgres.get()
+}
+
+func (e *TestEnvironment) Keycloak() (*Keycloak, error) {
+	return e.keycloak.get()
 }
 
 func (e *TestEnvironment) CreateWaypointInstance(cfg *waypoint.Config) (*TestWaypoint, error) {
@@ -50,9 +46,13 @@ func (e *TestEnvironment) CreateWaypointInstance(cfg *waypoint.Config) (*TestWay
 		return nil, errors.New("waypoint configuration is required")
 	}
 
+	postgres, err := e.Postgres()
+	if err != nil {
+		return nil, fmt.Errorf("start PostgreSQL: %w", err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	database, err := e.postgres.CreateDatabase(ctx)
+	database, err := postgres.CreateDatabase(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -69,15 +69,11 @@ func (e *TestEnvironment) CreateWaypointInstance(cfg *waypoint.Config) (*TestWay
 }
 
 func (e *TestEnvironment) Close() error {
-	// Each container termination has its own 30-second deadline.
-	var closeErr error
-	if e.keycloak != nil {
-		closeErr = errors.Join(closeErr, e.keycloak.Close())
-	}
-	if e.postgres != nil {
-		closeErr = errors.Join(closeErr, e.postgres.Close())
-	}
-	return closeErr
+	// Terminate independently so the two 30-second cleanup budgets overlap.
+	keycloakDone := make(chan error, 1)
+	go func() { keycloakDone <- e.keycloak.stop() }()
+	postgresErr := e.postgres.stop()
+	return errors.Join(postgresErr, <-keycloakDone)
 }
 
 type TestWaypoint struct {

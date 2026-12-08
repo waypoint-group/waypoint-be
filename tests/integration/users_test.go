@@ -28,7 +28,7 @@ func TestUsers_CreateDuplicateUserName(t *testing.T) {
 	uut := newWaypoint(t)
 
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
-	token, err := testEnv.Keycloak().AccessToken(t.Context(), "linked-ada", "test-password")
+	token, err := keycloak(t).AccessToken(t.Context(), "linked-ada", "test-password")
 	if err != nil {
 		t.Fatalf("log into Keycloak: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestUsers_CreateDuplicateIdentity(t *testing.T) {
 	uut := newWaypoint(t)
 
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
-	token, err := testEnv.Keycloak().AccessToken(t.Context(), "ada", "test-password")
+	token, err := keycloak(t).AccessToken(t.Context(), "ada", "test-password")
 	if err != nil {
 		t.Fatalf("log into Keycloak: %v", err)
 	}
@@ -381,7 +381,7 @@ func createTestUserChecked(
 		t.Fatalf("failed to encode user: %v", err)
 	}
 
-	token, err := testEnv.Keycloak().AccessToken(t.Context(), userName, "test-password")
+	token, err := keycloak(t).AccessToken(t.Context(), userName, "test-password")
 	if err != nil {
 		t.Fatalf("log into Keycloak: %v", err)
 	}

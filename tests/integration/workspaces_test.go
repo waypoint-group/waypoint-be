@@ -1055,7 +1055,7 @@ func TestWorkspaces_DeleteMissing(t *testing.T) {
 // workspaceToken obtains an access token for an identity in the test realm.
 func workspaceToken(t *testing.T, username string) string {
 	t.Helper()
-	token, err := testEnv.Keycloak().AccessToken(t.Context(), username, "test-password")
+	token, err := keycloak(t).AccessToken(t.Context(), username, "test-password")
 	if err != nil {
 		t.Fatal(err)
 	}

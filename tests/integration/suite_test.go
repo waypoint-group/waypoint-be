@@ -14,12 +14,7 @@ import (
 var testEnv *testlib.TestEnvironment
 
 func TestMain(m *testing.M) {
-	var err error
-	testEnv, err = testlib.NewEnvironment()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "create test environment: %v\n", err)
-		os.Exit(1)
-	}
+	testEnv = testlib.NewEnvironment()
 
 	code := m.Run()
 	if err := testEnv.Close(); err != nil {
@@ -33,7 +28,7 @@ func newWaypoint(t *testing.T) *testlib.TestWaypoint {
 	t.Helper()
 
 	cfg := waypoint.Config{
-		JWT: testEnv.Keycloak().JWTConfig,
+		JWT: keycloak(t).JWTConfig,
 		// Always migrate in tests.
 		Migrate: true,
 	}
@@ -50,4 +45,13 @@ func newWaypoint(t *testing.T) *testlib.TestWaypoint {
 	})
 
 	return w
+}
+
+func keycloak(t *testing.T) *testlib.Keycloak {
+	t.Helper()
+	kc, err := testEnv.Keycloak()
+	if err != nil {
+		t.Fatalf("start Keycloak: %v", err)
+	}
+	return kc
 }

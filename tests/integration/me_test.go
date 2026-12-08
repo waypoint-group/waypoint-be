@@ -13,7 +13,7 @@ import (
 func TestMe_Valid(t *testing.T) {
 	uut := newWaypoint(t)
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
-	token, err := testEnv.Keycloak().AccessToken(t.Context(), "ada", "test-password")
+	token, err := keycloak(t).AccessToken(t.Context(), "ada", "test-password")
 	if err != nil {
 		t.Fatalf("log into Keycloak: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestMe_Valid(t *testing.T) {
 func TestMe_UnknownIdentity(t *testing.T) {
 	uut := newWaypoint(t)
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
-	token, err := testEnv.Keycloak().AccessToken(t.Context(), "missing", "test-password")
+	token, err := keycloak(t).AccessToken(t.Context(), "missing", "test-password")
 	if err != nil {
 		t.Fatalf("log into Keycloak: %v", err)
 	}
