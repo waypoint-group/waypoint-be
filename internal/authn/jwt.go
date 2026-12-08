@@ -2,6 +2,7 @@
 package authn
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -39,10 +40,24 @@ type OIDCProvider struct {
 
 // DiscoverOIDCProvider fetches and parses the OpenID Connect discovery document.
 func DiscoverOIDCProvider(issuer string) (*OIDCProvider, error) {
+	return DiscoverOIDCProviderContext(context.Background(), issuer)
+}
+
+// DiscoverOIDCProviderContext also observes the caller's startup deadline.
+func DiscoverOIDCProviderContext(ctx context.Context, issuer string) (*OIDCProvider, error) {
 	c := http.Client{
 		Timeout: 10 * time.Second,
 	}
-	response, err := c.Get(issuer + "/.well-known/openid-configuration")
+	request, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		issuer+"/.well-known/openid-configuration",
+		nil,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create OIDC discovery request: %w", err)
+	}
+	response, err := c.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("request OIDC discovery: %w", err)
 	}

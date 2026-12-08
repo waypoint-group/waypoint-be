@@ -17,14 +17,15 @@ import (
 var postgresImage = "postgres:18"
 
 type Postgres struct {
-	ctr *postgres.PostgresContainer
+	container *postgres.PostgresContainer
+
 	URL string
 }
 
 func NewPostgres() (*Postgres, error) {
 	parent, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	ctr, err := postgres.Run(
+	container, err := postgres.Run(
 		parent,
 		postgresImage,
 		postgres.WithUsername("postgres"),
@@ -32,30 +33,30 @@ func NewPostgres() (*Postgres, error) {
 		postgres.BasicWaitStrategies(),
 	)
 
-	pg := &Postgres{ctr: ctr}
+	pg := &Postgres{container: container}
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("failed to start container: %w", err), pg.Close())
+		return nil, errors.Join(fmt.Errorf("failed to start container: %w", err), pg.stop())
 	}
 
-	pg.URL, err = ctr.ConnectionString(
+	pg.URL, err = container.ConnectionString(
 		parent,
 		// Disable SSL for tests.
 		"sslmode=disable",
 	)
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("failed to get connection string: %w", err), pg.Close())
+		return nil, errors.Join(fmt.Errorf("failed to get connection string: %w", err), pg.stop())
 	}
 	return pg, nil
 }
 
-func (p *Postgres) Close() error {
-	if p.ctr == nil {
+func (p *Postgres) stop() error {
+	if p.container == nil {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if err := p.ctr.Terminate(ctx); err != nil {
+	if err := p.container.Terminate(ctx); err != nil {
 		return fmt.Errorf("terminate PostgreSQL container: %w", err)
 	}
 	return nil

@@ -10,74 +10,108 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"time"
 
 	"github.com/waypoint-group/waypoint-be/internal/waypoint"
 )
 
-// TestEnvironment owns shared containers. Close it after every instance has closed.
+// TestEnvironment owns shared services. Close it once after all fixtures close.
 type TestEnvironment struct {
 	postgres *Postgres
 	keycloak *Keycloak
 }
 
+// NewEnvironment starts dependencies before the suite runs.
 func NewEnvironment() (*TestEnvironment, error) {
-	e := &TestEnvironment{}
 	var err error
+
+	e := &TestEnvironment{}
+
+	keycloak := make(chan struct {
+		container *Keycloak
+		err       error
+	}, 1)
+	go func() {
+		kc, err := NewKeycloak()
+		keycloak <- struct {
+			container *Keycloak
+			err       error
+		}{kc, err}
+	}()
 
 	e.postgres, err = NewPostgres()
 	if err != nil {
-		return nil, fmt.Errorf("failed to start postgres: %w", err)
+		err = fmt.Errorf("start PostgreSQL: %w", err)
 	}
 
-	e.keycloak, err = NewKeycloak()
+	keycloakResult := <-keycloak
+	e.keycloak = keycloakResult.container
+	if keycloakResult.err != nil {
+		err = errors.Join(err, fmt.Errorf("start Keycloak: %w", keycloakResult.err))
+	}
 	if err != nil {
-		return nil, errors.Join(
-			fmt.Errorf("failed to start keycloak: %w", err),
-			e.Close(),
-		)
+		return nil, errors.Join(err, e.Close())
 	}
 
 	return e, nil
 }
 
-func (e *TestEnvironment) Keycloak() *Keycloak {
-	return e.keycloak
-}
+func (e *TestEnvironment) Keycloak() *Keycloak { return e.keycloak }
 
-func (e *TestEnvironment) CreateWaypointInstance(cfg *waypoint.Config) (*TestWaypoint, error) {
-	if cfg == nil {
-		return nil, errors.New("waypoint configuration is required")
+// CreateWaypointFixture owns a fresh migrated database, application, and server.
+//
+// The caller must close the fixture before closing the environment.
+func (e *TestEnvironment) CreateWaypointFixture() (*TestWaypoint, error) {
+	w := &TestWaypoint{}
+	appCfg := waypoint.Config{
+		JWT: e.keycloak.JWTConfig,
+		// Always migrate in integration tests.
+		Migrate: true,
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	database, err := e.postgres.CreateDatabase(ctx)
+
+	var err error
+
+	w.database, err = e.postgres.CreateDatabase(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	w := &TestWaypoint{database: database}
-	instanceCfg := *cfg
-	instanceCfg.DatabaseURL = database.URL
-	w.waypoint, err = waypoint.New(&instanceCfg)
+	databaseURL, err := url.Parse(w.database.URL)
+	if err != nil {
+		return nil, errors.Join(err, w.Close())
+	}
+
+	appCfg.DatabaseURL = databaseURL.String()
+
+	w.waypoint, err = waypoint.New(&appCfg)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("failed to run Waypoint: %w", err), w.Close())
 	}
+
 	w.apiServer = httptest.NewServer(w.waypoint.Handler)
 	return w, nil
 }
 
 func (e *TestEnvironment) Close() error {
-	// Each container termination has its own 30-second deadline.
-	var closeErr error
-	if e.keycloak != nil {
-		closeErr = errors.Join(closeErr, e.keycloak.Close())
-	}
+	keycloakErr := make(chan error, 1)
+	go func() {
+		var err error
+		if e.keycloak != nil {
+			err = e.keycloak.stop()
+		}
+		keycloakErr <- err
+	}()
+
+	var postgresErr error
 	if e.postgres != nil {
-		closeErr = errors.Join(closeErr, e.postgres.Close())
+		postgresErr = e.postgres.stop()
 	}
-	return closeErr
+
+	return errors.Join(postgresErr, <-keycloakErr)
 }
 
 type TestWaypoint struct {

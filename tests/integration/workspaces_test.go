@@ -18,7 +18,9 @@ import (
 )
 
 func TestWorkspaces_CreateMissingAuthorization(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -47,7 +49,9 @@ func TestWorkspaces_CreateMissingAuthorization(t *testing.T) {
 }
 
 func TestWorkspaces_CreateInvalidToken(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -77,7 +81,9 @@ func TestWorkspaces_CreateInvalidToken(t *testing.T) {
 }
 
 func TestWorkspaces_CreateUnregisteredIdentity(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -113,7 +119,9 @@ func TestWorkspaces_CreateUnregisteredIdentity(t *testing.T) {
 }
 
 func TestWorkspaces_CreateMissingName(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -143,7 +151,9 @@ func TestWorkspaces_CreateMissingName(t *testing.T) {
 }
 
 func TestWorkspaces_CreateBlankName(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -173,7 +183,9 @@ func TestWorkspaces_CreateBlankName(t *testing.T) {
 }
 
 func TestWorkspaces_CreateMalformedJSON(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -203,7 +215,9 @@ func TestWorkspaces_CreateMalformedJSON(t *testing.T) {
 }
 
 func TestWorkspaces_GetInvalidID(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -239,7 +253,9 @@ func TestWorkspaces_GetInvalidID(t *testing.T) {
 }
 
 func TestWorkspaces_DeleteInvalidID(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -275,7 +291,9 @@ func TestWorkspaces_DeleteInvalidID(t *testing.T) {
 }
 
 func TestWorkspaces_AddMemberInvalidUserID(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -312,7 +330,9 @@ func TestWorkspaces_AddMemberInvalidUserID(t *testing.T) {
 }
 
 func TestWorkspaces_RemoveMemberInvalidUserID(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -349,7 +369,9 @@ func TestWorkspaces_RemoveMemberInvalidUserID(t *testing.T) {
 }
 
 func TestWorkspaces_AddMemberMissingUser(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -386,7 +408,9 @@ func TestWorkspaces_AddMemberMissingUser(t *testing.T) {
 }
 
 func TestWorkspaces_RemoveMemberMissingUser(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -425,7 +449,9 @@ func TestWorkspaces_RemoveMemberMissingUser(t *testing.T) {
 }
 
 func TestWorkspaces_Create(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	assertWorkspaceMemberships(t, uut, token)
@@ -443,7 +469,9 @@ func TestWorkspaces_Create(t *testing.T) {
 }
 
 func TestWorkspaces_GetNonMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -476,7 +504,9 @@ func TestWorkspaces_GetNonMember(t *testing.T) {
 }
 
 func TestWorkspaces_AddMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -517,7 +547,9 @@ func TestWorkspaces_AddMember(t *testing.T) {
 }
 
 func TestWorkspaces_GetMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -575,7 +607,9 @@ func TestWorkspaces_GetMember(t *testing.T) {
 }
 
 func TestWorkspaces_AddExistingMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -639,7 +673,9 @@ func TestWorkspaces_AddExistingMember(t *testing.T) {
 }
 
 func TestWorkspaces_DeleteAsMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -704,7 +740,9 @@ func TestWorkspaces_DeleteAsMember(t *testing.T) {
 }
 
 func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -769,7 +807,9 @@ func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 }
 
 func TestWorkspaces_AddMemberAsMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -834,7 +874,9 @@ func TestWorkspaces_AddMemberAsMember(t *testing.T) {
 }
 
 func TestWorkspaces_RemoveOwner(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -898,7 +940,9 @@ func TestWorkspaces_RemoveOwner(t *testing.T) {
 }
 
 func TestWorkspaces_RemoveMember(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -964,7 +1008,9 @@ func TestWorkspaces_RemoveMember(t *testing.T) {
 }
 
 func TestWorkspaces_Delete(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
@@ -995,7 +1041,9 @@ func TestWorkspaces_Delete(t *testing.T) {
 }
 
 func TestWorkspaces_GetMissing(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	path := "/workspaces/" + uuid.NewV7().String()
@@ -1024,7 +1072,9 @@ func TestWorkspaces_GetMissing(t *testing.T) {
 }
 
 func TestWorkspaces_DeleteMissing(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	path := "/workspaces/" + uuid.NewV7().String()
@@ -1055,6 +1105,7 @@ func TestWorkspaces_DeleteMissing(t *testing.T) {
 // workspaceToken obtains an access token for an identity in the test realm.
 func workspaceToken(t *testing.T, username string) string {
 	t.Helper()
+
 	token, err := testEnv.Keycloak().AccessToken(t.Context(), username, "test-password")
 	if err != nil {
 		t.Fatal(err)
