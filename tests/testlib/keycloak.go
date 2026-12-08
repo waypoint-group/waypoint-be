@@ -24,7 +24,8 @@ import (
 var waypointRealm []byte
 
 type Keycloak struct {
-	ctr        *testcontainers.DockerContainer
+	container *testcontainers.DockerContainer
+
 	URL        string
 	JWTConfig  authn.JWTConfig
 	cancelKeys context.CancelFunc
@@ -38,7 +39,7 @@ func NewKeycloak() (*Keycloak, error) {
 	waypointRealmPath := "/realms/waypoint"
 	waypointAudience := "waypoint-api"
 
-	ctr, err := testcontainers.Run(
+	container, err := testcontainers.Run(
 		parent,
 		"quay.io/keycloak/keycloak:26.7.3",
 		testcontainers.WithCmd("start-dev", "--import-realm"),
@@ -54,17 +55,21 @@ func NewKeycloak() (*Keycloak, error) {
 				WithStartupTimeout(2*time.Minute),
 		),
 	)
-	kc := &Keycloak{ctr: ctr}
+	kc := &Keycloak{container: container}
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("failed to start Keycloak: %w", err), kc.Close())
+		return nil, errors.Join(fmt.Errorf("failed to start Keycloak: %w", err), kc.stop())
 	}
 
-	kc.URL, err = ctr.PortEndpoint(parent, keycloakPort, "http")
+	kc.URL, err = container.PortEndpoint(parent, keycloakPort, "http")
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("failed to get Keycloak URL: %w", err), kc.Close())
+		return nil, errors.Join(fmt.Errorf("failed to get Keycloak URL: %w", err), kc.stop())
 	}
 
 	issuerURL := kc.URL + waypointRealmPath
+	provider, err := authn.DiscoverOIDCProviderContext(parent, issuerURL)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("discover Keycloak: %w", err), kc.stop())
+	}
 	keysCtx, cancelKeys := context.WithCancel(context.Background())
 	kc.cancelKeys = cancelKeys
 
@@ -74,10 +79,10 @@ func NewKeycloak() (*Keycloak, error) {
 
 	keys, err := keyfunc.NewDefaultCtx(
 		keysCtx,
-		[]string{issuerURL + "/protocol/openid-connect/certs"},
+		[]string{provider.JwksURI},
 	)
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("create Keycloak key resolver: %w", err), kc.Close())
+		return nil, errors.Join(fmt.Errorf("create Keycloak key resolver: %w", err), kc.stop())
 	}
 	kc.JWTConfig = authn.JWTConfig{
 		Issuer:   issuerURL,
@@ -142,16 +147,16 @@ func (kc *Keycloak) AccessToken(
 	return result.AccessToken, nil
 }
 
-func (kc *Keycloak) Close() error {
+func (kc *Keycloak) stop() error {
 	if kc.cancelKeys != nil {
 		kc.cancelKeys()
 	}
-	if kc.ctr == nil {
+	if kc.container == nil {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if err := kc.ctr.Terminate(ctx); err != nil {
+	if err := kc.container.Terminate(ctx); err != nil {
 		return fmt.Errorf("terminate Keycloak container: %w", err)
 	}
 	return nil

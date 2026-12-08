@@ -7,7 +7,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/waypoint-group/waypoint-be/internal/waypoint"
 	"github.com/waypoint-group/waypoint-be/tests/testlib"
 )
 
@@ -17,7 +16,7 @@ func TestMain(m *testing.M) {
 	var err error
 	testEnv, err = testlib.NewEnvironment()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "create test environment: %v\n", err)
+		fmt.Fprintf(os.Stderr, "start test environment: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -32,13 +31,7 @@ func TestMain(m *testing.M) {
 func newWaypoint(t *testing.T) *testlib.TestWaypoint {
 	t.Helper()
 
-	cfg := waypoint.Config{
-		JWT: testEnv.Keycloak().JWTConfig,
-		// Always migrate in tests.
-		Migrate: true,
-	}
-
-	w, err := testEnv.CreateWaypointInstance(&cfg)
+	w, err := testEnv.CreateWaypointFixture()
 	if err != nil {
 		t.Fatalf("start Waypoint: %v", err)
 	}

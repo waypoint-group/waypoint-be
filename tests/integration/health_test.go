@@ -8,6 +8,7 @@ import (
 )
 
 func TestHealth_HealthCheckOk(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	response, err := uut.Request(t.Context(), http.MethodGet, "/healthz", nil)
@@ -22,6 +23,7 @@ func TestHealth_HealthCheckOk(t *testing.T) {
 }
 
 func TestHealth_ReadyCheckOk(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	response, err := uut.Request(t.Context(), http.MethodGet, "/readyz", nil)

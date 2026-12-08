@@ -4,14 +4,17 @@ package integration
 
 import (
 	"encoding/json"
-	"github.com/waypoint-group/waypoint-be/internal/api"
 	"io"
 	"net/http"
 	"testing"
+
+	"github.com/waypoint-group/waypoint-be/internal/api"
 )
 
 func TestMe_Valid(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
 	token, err := testEnv.Keycloak().AccessToken(t.Context(), "ada", "test-password")
 	if err != nil {
@@ -48,7 +51,9 @@ func TestMe_Valid(t *testing.T) {
 }
 
 func TestMe_UnknownIdentity(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
 	token, err := testEnv.Keycloak().AccessToken(t.Context(), "missing", "test-password")
 	if err != nil {
@@ -68,11 +73,12 @@ func TestMe_UnknownIdentity(t *testing.T) {
 		}
 		t.Fatalf("expected status %d, got %d", http.StatusNotFound, response.StatusCode)
 	}
-
 }
 
 func TestMe_MissingAuthorization(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	response, err := uut.Request(t.Context(), http.MethodGet, "/me", nil)
 	if err != nil {
 		t.Fatalf("request /me: %v", err)

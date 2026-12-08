@@ -5,18 +5,20 @@ package integration
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/waypoint-group/waypoint-be/internal/api"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
 	"uuid"
 
+	"github.com/waypoint-group/waypoint-be/internal/api"
+
 	userapi "github.com/waypoint-group/waypoint-be/internal/user"
 	"github.com/waypoint-group/waypoint-be/tests/testlib"
 )
 
 func TestUsers_Create(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
@@ -25,6 +27,7 @@ func TestUsers_Create(t *testing.T) {
 }
 
 func TestUsers_CreateDuplicateUserName(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
@@ -57,6 +60,7 @@ func TestUsers_CreateDuplicateUserName(t *testing.T) {
 }
 
 func TestUsers_CreateDuplicateIdentity(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
@@ -123,6 +127,7 @@ func TestUsers_CreateDuplicateIdentity(t *testing.T) {
 }
 
 func TestUsers_Get(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	created := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
@@ -156,6 +161,7 @@ func TestUsers_Get(t *testing.T) {
 }
 
 func TestUsers_GetMissing(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	response, err := uut.Request(t.Context(), http.MethodGet, "/users/"+uuid.New().String(), nil)
@@ -174,6 +180,7 @@ func TestUsers_GetMissing(t *testing.T) {
 }
 
 func TestUsers_GetInvalidID(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	response, err := uut.Request(t.Context(), http.MethodGet, "/users/not-a-uuid", nil)
@@ -200,6 +207,7 @@ func TestUsers_GetInvalidID(t *testing.T) {
 }
 
 func TestUsers_List(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
 
 	ada := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada Lovelace")
@@ -214,7 +222,9 @@ func TestUsers_List(t *testing.T) {
 }
 
 func TestUsers_DeleteExistingUserMissingAuthorization(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	response, err := uut.Request(t.Context(), http.MethodDelete, "/users/"+owner.ID, nil)
 	if err != nil {
@@ -234,7 +244,9 @@ func TestUsers_DeleteExistingUserMissingAuthorization(t *testing.T) {
 }
 
 func TestUsers_DeleteInvalidID(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	_ = createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	response, err := uut.RequestWithAccessToken(
@@ -267,7 +279,9 @@ func TestUsers_DeleteInvalidID(t *testing.T) {
 }
 
 func TestUsers_DeleteOtherUser(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	_ = createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	other := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	token := workspaceToken(t, "ada")
@@ -301,7 +315,9 @@ func TestUsers_DeleteOtherUser(t *testing.T) {
 }
 
 func TestUsers_DeleteMissingUser(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	_ = createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	response, err := uut.RequestWithAccessToken(
@@ -334,7 +350,9 @@ func TestUsers_DeleteMissingUser(t *testing.T) {
 }
 
 func TestUsers_Delete(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	other := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	token := workspaceToken(t, "ada")
@@ -376,6 +394,7 @@ func createTestUserChecked(
 	displayName string,
 ) api.UserResponse {
 	t.Helper()
+
 	body, err := json.Marshal(api.CreateUserRequest{UserName: userName, DisplayName: displayName})
 	if err != nil {
 		t.Fatalf("failed to encode user: %v", err)
@@ -434,6 +453,7 @@ func createTestUserChecked(
 
 func assertUsers(t *testing.T, uut *testlib.TestWaypoint, want []api.UserResponse) {
 	t.Helper()
+
 	response, err := uut.Request(t.Context(), http.MethodGet, "/users", nil)
 	if err != nil {
 		t.Fatalf("failed to list users: %v", err)
@@ -470,7 +490,9 @@ func assertUsers(t *testing.T, uut *testlib.TestWaypoint, want []api.UserRespons
 }
 
 func TestUsers_CreateBlankUserName(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	token := workspaceToken(t, "ada")
 	response, err := uut.RequestWithAccessToken(
 		t.Context(),
@@ -499,7 +521,9 @@ func TestUsers_CreateBlankUserName(t *testing.T) {
 }
 
 func TestUsers_CreateBlankDisplayName(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	token := workspaceToken(t, "ada")
 	response, err := uut.RequestWithAccessToken(
 		t.Context(),
@@ -528,6 +552,8 @@ func TestUsers_CreateBlankDisplayName(t *testing.T) {
 }
 
 func TestUsers_ListEmpty(t *testing.T) {
+	t.Parallel()
 	uut := newWaypoint(t)
+
 	assertUsers(t, uut, nil)
 }
