@@ -1,51 +1,40 @@
-// Package user manages local accounts and their external identity mappings.
+// Package user owns registration, user lookup and deletion.
 package user
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/waypoint-group/waypoint-be/internal/db"
 	"github.com/waypoint-group/waypoint-be/internal/db/sqlc"
+	"github.com/waypoint-group/waypoint-be/internal/text"
 )
 
-// Service manages user registration, profile retrieval, and account deletion.
-type Service struct {
-	database *db.Database
-}
+type Service struct{ database *db.Database }
 
-func NewService(database *db.Database) *Service {
-	return &Service{
-		database: database,
-	}
-}
+func NewService(database *db.Database) *Service { return &Service{database: database} }
 
-// CreateUser atomically creates a profile and its external identity mapping.
-func (s *Service) CreateUser(
+func (s *Service) RegisterUser(
 	ctx context.Context,
-	input CreateUserInput,
-) (_ *User, createUserError error) {
-	email := strings.TrimSpace(input.Email)
-	userName := strings.TrimSpace(input.UserName)
-	displayName := strings.TrimSpace(input.DisplayName)
-	if email == "" {
-		return nil, ErrInvalidEmail
+	creds UserCredentials,
+) (_ *User, registrationError error) {
+	email, err := ParseEmail(creds.Email)
+	if err != nil {
+		return nil, err
 	}
-	if userName == "" {
-		return nil, ErrInvalidUserName
+	username, err := ParseUsername(creds.UserName)
+	if err != nil {
+		return nil, err
 	}
-	if displayName == "" {
-		return nil, ErrInvalidDisplayName
+	name, err := ParseDisplayName(creds.DisplayName)
+	if err != nil {
+		return nil, err
 	}
-
-	identityIssuer := strings.TrimSpace(input.Identity.Issuer)
-	identitySubject := strings.TrimSpace(input.Identity.Subject)
-	if identityIssuer == "" || identitySubject == "" {
+	if !creds.Identity.Valid() {
 		return nil, ErrInvalidIdentity
 	}
 
@@ -55,16 +44,22 @@ func (s *Service) CreateUser(
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
-			createUserError = errors.Join(
+			registrationError = errors.Join(
+				registrationError,
 				fmt.Errorf("rollback transaction: %w", err),
-				createUserError,
 			)
 		}
 	}()
-	// Create the user...
-	u, err := tx.CreateUser(ctx, sqlc.CreateUserParams{
-		ID: uuid.NewV7(), Email: email, UserName: userName, DisplayName: displayName,
-	})
+
+	row, err := tx.CreateUser(
+		ctx,
+		sqlc.CreateUserParams{
+			ID:          uuid.NewV7(),
+			Email:       email.String(),
+			UserName:    username.String(),
+			DisplayName: name.String(),
+		},
+	)
 	if err != nil {
 		if db.IsUniqueViolation(err, "users_email_unique") {
 			return nil, ErrEmailTaken
@@ -75,12 +70,15 @@ func (s *Service) CreateUser(
 		return nil, fmt.Errorf("create user: %w", err)
 	}
 
-	// ...and the user identity, in the same transaction. This
-	// ensures atomicity between users and their identities.
-	_, err = tx.CreateUserIdentity(ctx, sqlc.CreateUserIdentityParams{
-		ID: uuid.NewV7(), UserID: u.ID,
-		Issuer: input.Identity.Issuer, Subject: input.Identity.Subject,
-	})
+	_, err = tx.CreateUserIdentity(
+		ctx,
+		sqlc.CreateUserIdentityParams{
+			ID:      uuid.NewV7(),
+			UserID:  row.ID,
+			Issuer:  creds.Identity.Issuer(),
+			Subject: creds.Identity.Subject(),
+		},
+	)
 	if err != nil {
 		if db.IsUniqueViolation(err, "user_identities_identity_unique") {
 			return nil, ErrIdentityTaken
@@ -88,90 +86,20 @@ func (s *Service) CreateUser(
 		return nil, fmt.Errorf("create user identity: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("commit transaction: %w", err)
+		return nil, fmt.Errorf("commit registration: %w", err)
 	}
 
 	return &User{
-		ID: u.ID, Email: u.Email, UserName: u.UserName,
-		DisplayName: u.DisplayName, CreatedAt: u.CreatedAt.Time,
+		ID:          row.ID,
+		Email:       email,
+		UserName:    username,
+		DisplayName: name,
+		CreatedAt:   row.CreatedAt.Time,
 	}, nil
 }
 
-// ReadUser retrieves a registered user by ID.
-func (s *Service) ReadUser(ctx context.Context, id uuid.UUID) (*User, error) {
-	user, err := s.database.SelectUser(ctx, id)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		return nil, fmt.Errorf("read user: %w", err)
-	}
-	result := userFromRow(user)
-	return &result, nil
-}
-
-// ReadUserProfile retrieves a registered user profile matching both the identity
-// issuer and subject.
-func (s *Service) ReadUserProfile(
-	ctx context.Context,
-	issuer, subject string,
-) (*UserProfile, error) {
-	user, err := s.ReadUserByIdentity(ctx, issuer, subject)
-	if err != nil {
-		return nil, err
-	}
-
-	userWorkspaces, err := s.database.ListUserWorkspaces(ctx, user.ID)
-	if err != nil {
-		return nil, fmt.Errorf("list user workspaces: %w", err)
-	}
-
-	workspaceMemberships := make([]WorkspaceMembership, 0, len(userWorkspaces))
-	for _, ws := range userWorkspaces {
-		workspaceMemberships = append(
-			workspaceMemberships,
-			WorkspaceMembership{WorkspaceID: ws.ID, WorkspaceName: ws.Name},
-		)
-	}
-	return &UserProfile{
-		User:                 *user,
-		WorkspaceMemberships: workspaceMemberships,
-	}, nil
-}
-
-// ReadUserByIdentity resolves the local user matching both the token issuer and subject.
-func (s *Service) ReadUserByIdentity(ctx context.Context, issuer, subject string) (*User, error) {
-	user, err := s.database.SelectUserByIdentity(
-		ctx,
-		sqlc.SelectUserByIdentityParams{Issuer: issuer, Subject: subject},
-	)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		return nil, fmt.Errorf("read user by identity: %w", err)
-	}
-
-	result := userFromRow(user)
-	return &result, nil
-}
-
-// ListUsers returns registered users ordered by ID.
-func (s *Service) ListUsers(ctx context.Context) ([]User, error) {
-	users, err := s.database.ListUsers(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list users: %w", err)
-	}
-	result := make([]User, len(users))
-	for i, user := range users {
-		result[i] = userFromRow(user)
-	}
-	return result, nil
-}
-
-// DeleteUser allows an actor to delete only their own local account.
-func (s *Service) DeleteUser(ctx context.Context, input DeleteUserInput) (deleteUserError error) {
-	if input.ActorID != input.UserID {
+func (s *Service) DeleteUser(ctx context.Context, input UserDeletionRequest) (deletionError error) {
+	if input.UserID != input.ActorID {
 		return ErrForbidden
 	}
 
@@ -181,52 +109,135 @@ func (s *Service) DeleteUser(ctx context.Context, input DeleteUserInput) (delete
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
-			deleteUserError = errors.Join(
+			deletionError = errors.Join(
+				deletionError,
 				fmt.Errorf("rollback transaction: %w", err),
-				deleteUserError,
 			)
 		}
 	}()
 
-	// Lock before deleting workspaces owned by user so concurrent operations
-	// do not add new user-owned workspaces which would be bypassed by the
-	// deletion.
-	userRow, err := tx.LockUserRow(ctx, input.UserID)
+	// Preserve the shared user lock before deleting owned workspaces and the user.
+	row, err := tx.LockUserRow(ctx, input.UserID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
-
 		return fmt.Errorf("lock user: %w", err)
 	}
 
-	// Delete workspaces owned by the user...
-	err = tx.DeleteWorkspacesOwnedByUser(ctx, userRow.ID)
-	if err != nil {
+	if err := tx.DeleteWorkspacesOwnedByUser(ctx, row.ID); err != nil {
 		return fmt.Errorf("delete workspaces owned by user: %w", err)
 	}
-	// ...and the user themselves.
-	removed, err := tx.DeleteUser(ctx, userRow.ID)
+	count, err := tx.DeleteUser(ctx, row.ID)
 	if err != nil {
 		return fmt.Errorf("delete user: %w", err)
 	}
-	if removed == 0 {
+	if count == 0 {
 		return ErrNotFound
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit transaction: %w", err)
+		return fmt.Errorf("commit user deletion: %w", err)
 	}
-
 	return nil
 }
 
-func userFromRow(row sqlc.User) User {
-	return User{
-		ID:          row.ID,
-		Email:       row.Email,
-		UserName:    row.UserName,
-		DisplayName: row.DisplayName,
-		CreatedAt:   row.CreatedAt.Time,
+func (s *Service) ReadUser(ctx context.Context, id uuid.UUID) (*User, error) {
+	row, err := s.database.SelectUser(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("read user: %w", err)
 	}
+	return userFromRow(row)
+}
+
+func (s *Service) ReadUserByIdentity(
+	ctx context.Context,
+	issuer, subject string,
+) (*User, error) {
+	identity, err := NewExternalIdentity(issuer, subject)
+	if err != nil {
+		return nil, err
+	}
+
+	row, err := s.database.SelectUserByIdentity(
+		ctx,
+		sqlc.SelectUserByIdentityParams{Issuer: identity.Issuer(), Subject: identity.Subject()},
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("read user by identity: %w", err)
+	}
+
+	return userFromRow(row)
+}
+
+func (s *Service) ListUsers(ctx context.Context) ([]User, error) {
+	rows, err := s.database.ListUsers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+
+	result := make([]User, 0, len(rows))
+	for _, row := range rows {
+		user, err := userFromRow(row)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, *user)
+	}
+
+	return result, nil
+}
+
+func (s *Service) ReadUserProfile(
+	ctx context.Context,
+	issuer, subject string,
+) (*UserProfile, error) {
+	user, err := s.ReadUserByIdentity(ctx, issuer, subject)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := s.database.ListUserWorkspaces(ctx, user.ID)
+	if err != nil {
+		return nil, fmt.Errorf("list user workspaces: %w", err)
+	}
+
+	memberships := make([]WorkspaceMembership, 0, len(rows))
+	for _, row := range rows {
+		memberships = append(
+			memberships,
+			WorkspaceMembership{WorkspaceID: row.ID, WorkspaceName: row.Name},
+		)
+	}
+
+	return &UserProfile{User: *user, WorkspaceMemberships: memberships}, nil
+}
+
+// Decode stored text without reapplying registration normalization.
+func userFromRow(row sqlc.User) (*User, error) {
+	email, err := text.Parse(row.Email)
+	if err != nil {
+		return nil, fmt.Errorf("decode user email: %w", err)
+	}
+	username, err := text.Parse(row.UserName)
+	if err != nil {
+		return nil, fmt.Errorf("decode user name: %w", err)
+	}
+	name, err := text.Parse(row.DisplayName)
+	if err != nil {
+		return nil, fmt.Errorf("decode user display name: %w", err)
+	}
+	return &User{
+		ID:          row.ID,
+		Email:       Email{value: email},
+		UserName:    Username{value: username},
+		DisplayName: DisplayName{value: name},
+		CreatedAt:   row.CreatedAt.Time,
+	}, nil
 }

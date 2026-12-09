@@ -11,7 +11,7 @@ import (
 	"github.com/waypoint-group/waypoint-be/internal/user"
 )
 
-// apiSecurity applies authentication and local-account policy to API operations.
+// apiSecurity applies authentication and local-user policy to API operations.
 type apiSecurity struct {
 	users     *user.Service
 	jwtConfig authn.JWTConfig
@@ -29,7 +29,9 @@ func (s *apiSecurity) HandleBearerAuth(
 	if err != nil {
 		return ctx, &api.HTTPError{Status: http.StatusUnauthorized, Message: "Unauthorized"}
 	}
+
 	ctx = authn.WithIdentityClaims(ctx, claims)
+
 	switch operation {
 	case api.CreateUserOperation, api.MeOperation:
 		// Registration and profile lookup also support identities without a local user.

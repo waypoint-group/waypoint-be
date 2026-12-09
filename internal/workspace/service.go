@@ -19,7 +19,7 @@ import (
 // This invariant is preserved by the following rules:
 //   - Workspace creation adds the owner atomically
 //   - Workspace owners cannot be removed from the workspace
-//   - Deleting the owner's account deletes their workspaces atomically
+//   - Deleting the owner's user deletes their workspaces atomically
 type Service struct {
 	database *db.Database
 }
@@ -87,7 +87,7 @@ func (s *Service) ReadWorkspace(
 ) (_ *Workspace, readWorkspaceError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("begin workspace transaction: %w", err)
+		return nil, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {

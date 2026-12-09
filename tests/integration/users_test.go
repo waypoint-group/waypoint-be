@@ -5,15 +5,17 @@ package integration
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"uuid"
 
 	"github.com/waypoint-group/waypoint-be/internal/api"
-
 	userapi "github.com/waypoint-group/waypoint-be/internal/user"
+
 	"github.com/waypoint-group/waypoint-be/tests/testlib"
 )
 
@@ -556,4 +558,97 @@ func TestUsers_ListEmpty(t *testing.T) {
 	uut := newWaypoint(t)
 
 	assertUsers(t, uut, nil)
+}
+
+func userCredentials(t *testing.T, email, name, subject string) userapi.UserCredentials {
+	t.Helper()
+	identity, err := userapi.NewExternalIdentity("https://issuer.example/", subject)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return userapi.UserCredentials{
+		Email:       email,
+		UserName:    name,
+		DisplayName: "Ada",
+		Identity:    identity,
+	}
+}
+
+func TestUsersIdentityFailureRollsBackProfile(t *testing.T) {
+	t.Parallel()
+	w := newWaypoint(t)
+	service := userapi.NewService(w.Database())
+	first, err := service.RegisterUser(
+		t.Context(),
+		userCredentials(t, "first@example.com", "first", "same"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := service.RegisterUser(
+		t.Context(),
+		userCredentials(t, "second@example.com", "second", "same"),
+	)
+	if result != nil || !errors.Is(err, userapi.ErrIdentityTaken) {
+		t.Fatalf("expected identity conflict: %v %v", result, err)
+	}
+	users, err := service.ListUsers(t.Context())
+	if err != nil || len(users) != 1 || users[0].ID != first.ID {
+		t.Fatalf("profile leaked: %v %v", users, err)
+	}
+	resolved, err := service.ReadUserByIdentity(t.Context(), "https://issuer.example/", "same")
+	if err != nil || resolved.ID != first.ID {
+		t.Fatalf("identity replaced: %v %v", resolved, err)
+	}
+}
+
+func TestUsersConcurrentRegistration(t *testing.T) {
+	t.Parallel()
+
+	for range 10 {
+		w := newWaypoint(t)
+
+		service := userapi.NewService(w.Database())
+		inputs := []userapi.UserCredentials{
+			userCredentials(t, "one@example.com", "first", "same"),
+			userCredentials(t, "two@example.com", "second", "same"),
+		}
+		start := make(chan struct{})
+		results := make(chan error, 2)
+
+		var wg sync.WaitGroup
+		for _, input := range inputs {
+			wg.Go(
+				func() {
+					<-start
+					_, err := service.RegisterUser(t.Context(), input)
+					results <- err
+				},
+			)
+		}
+		close(start)
+		wg.Wait()
+
+		close(results)
+		success, conflict := 0, 0
+
+		for err := range results {
+			if err == nil {
+				success++
+			} else if errors.Is(err, userapi.ErrIdentityTaken) {
+				conflict++
+			} else {
+				t.Fatal(err)
+			}
+		}
+
+		if success != 1 || conflict != 1 {
+			t.Fatalf("success=%d conflict=%d", success, conflict)
+		}
+
+		users, err := service.ListUsers(t.Context())
+		if err != nil || len(users) != 1 {
+			t.Fatalf("expected one user: %v %v", users, err)
+		}
+	}
 }
