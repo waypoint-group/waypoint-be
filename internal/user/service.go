@@ -98,8 +98,8 @@ func (s *Service) RegisterUser(
 	}, nil
 }
 
-func (s *Service) DeleteUser(ctx context.Context, input UserDeletionRequest) (deletionError error) {
-	if input.UserID != input.ActorID {
+func (s *Service) DeleteUser(ctx context.Context, request UserDeletionRequest) (deletionError error) {
+	if request.UserID != request.ActorID {
 		return ErrForbidden
 	}
 
@@ -117,7 +117,7 @@ func (s *Service) DeleteUser(ctx context.Context, input UserDeletionRequest) (de
 	}()
 
 	// Preserve the shared user lock before deleting owned workspaces and the user.
-	row, err := tx.LockUserRow(ctx, input.UserID)
+	row, err := tx.LockUserRow(ctx, request.UserID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
