@@ -28,7 +28,7 @@ curl http://localhost:8080/readyz
 
 `/healthz` reports process health; `/readyz` succeeds only while PostgreSQL is reachable.
 
-## Register a local account and create a profile
+## Register a local user and create a profile
 
 Open <http://localhost:8081/realms/waypoint/account/> and choose **Sign in**, then **Register** if prompted. The local realm starts without application users. Registering creates a Keycloak identity; the Waypoint profile is created separately using that identity's access token.
 

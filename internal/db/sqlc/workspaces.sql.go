@@ -75,7 +75,7 @@ WHERE m.workspace_id = w.id
 `
 
 // DeleteWorkspacesOwnedByUser removes all workspaces where the user is the owner.
-// Lock the user row first to exclude concurrent ownership creation during account deletion.
+// Lock the user row first to exclude concurrent ownership creation during user deletion.
 func (q *Queries) DeleteWorkspacesOwnedByUser(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteWorkspacesOwnedByUser, userID)
 	return err

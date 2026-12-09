@@ -11,7 +11,7 @@ type Services struct {
 	Workspaces *workspace.Service
 }
 
-func newServices(database *db.Database, cfg *Config) *Services {
+func newServices(database *db.Database) *Services {
 	return &Services{
 		Users:      user.NewService(database),
 		Workspaces: workspace.NewService(database),

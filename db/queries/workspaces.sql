@@ -35,7 +35,7 @@ DELETE FROM workspaces
 WHERE id = $1;
 
 -- DeleteWorkspacesOwnedByUser removes all workspaces where the user is the owner.
--- Lock the user row first to exclude concurrent ownership creation during account deletion.
+-- Lock the user row first to exclude concurrent ownership creation during user deletion.
 -- name: DeleteWorkspacesOwnedByUser :exec
 DELETE FROM workspaces AS w
 USING workspace_members AS m

@@ -25,7 +25,7 @@ type Querier interface {
 	DeleteUser(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteWorkspace(ctx context.Context, id uuid.UUID) (int64, error)
 	// DeleteWorkspacesOwnedByUser removes all workspaces where the user is the owner.
-	// Lock the user row first to exclude concurrent ownership creation during account deletion.
+	// Lock the user row first to exclude concurrent ownership creation during user deletion.
 	DeleteWorkspacesOwnedByUser(ctx context.Context, userID uuid.UUID) error
 	ListChannelMessages(ctx context.Context, arg ListChannelMessagesParams) ([]ChannelMessage, error)
 	ListChannelThreadReplies(ctx context.Context, threadRootID *uuid.UUID) ([]ChannelMessage, error)

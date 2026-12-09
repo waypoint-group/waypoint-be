@@ -14,7 +14,7 @@ go run ./cmd/waypoint serve --migrate \
   --jwt.audience=waypoint-api
 ```
 
-The API listens on port 8080. See [local setup](docs/development/local-setup.md) for account registration, configuration, and smoke checks.
+The API listens on port 8080. See [local setup](docs/development/local-setup.md) for user registration, configuration, and smoke checks.
 
 ## Documentation
 

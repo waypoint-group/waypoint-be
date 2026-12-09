@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/waypoint-group/waypoint-be/internal/db"
 	"github.com/waypoint-group/waypoint-be/internal/waypoint"
 )
 
@@ -119,6 +120,9 @@ type TestWaypoint struct {
 	waypoint  *waypoint.Waypoint
 	apiServer *httptest.Server
 }
+
+// Database returns the application database owned by this fixture.
+func (w *TestWaypoint) Database() *db.Database { return w.waypoint.Database }
 
 func (w *TestWaypoint) Client() *http.Client {
 	return w.apiServer.Client()

@@ -22,18 +22,25 @@ func (h *Handler) CreateUser(
 	if !ok {
 		return nil, errors.New("missing identity in context")
 	}
-	result, err := h.service.CreateUser(
+
+	identity, err := NewExternalIdentity(claims.Issuer, claims.Subject)
+	if err != nil {
+		return nil, responseError(err)
+	}
+
+	result, err := h.service.RegisterUser(
 		ctx,
-		CreateUserInput{
+		UserCredentials{
 			Email:       claims.Email,
 			UserName:    req.UserName,
 			DisplayName: req.DisplayName,
-			Identity:    ExternalIdentity{Issuer: claims.Issuer, Subject: claims.Subject},
+			Identity:    identity,
 		},
 	)
 	if err != nil {
 		return nil, responseError(err)
 	}
+
 	return userResponse(result), nil
 }
 
@@ -50,6 +57,7 @@ func (h *Handler) ListUsers(ctx context.Context) (api.ListUsersRes, error) {
 	if err != nil {
 		return nil, responseError(err)
 	}
+
 	result := &api.ListUsersResponse{Users: make([]api.UserResponse, 0, len(users))}
 	for i := range users {
 		result.Users = append(result.Users, *userResponse(&users[i]))
@@ -62,10 +70,12 @@ func (h *Handler) Me(ctx context.Context) (api.MeRes, error) {
 	if !ok {
 		return nil, errors.New("missing identity in context")
 	}
+
 	profile, err := h.service.ReadUserProfile(ctx, claims.Issuer, claims.Subject)
 	if err != nil {
 		return nil, responseError(err)
 	}
+
 	result := &api.MeResponse{
 		User:                 *userResponse(&profile.User),
 		WorkspaceMemberships: make([]api.WorkspaceMembership, 0, len(profile.WorkspaceMemberships)),
@@ -90,9 +100,10 @@ func (h *Handler) DeleteUser(
 	if !ok {
 		return nil, errors.New("missing actor in context")
 	}
+
 	if err := h.service.DeleteUser(
 		ctx,
-		DeleteUserInput{UserID: uuid.UUID(params.ID), ActorID: actor},
+		UserDeletionRequest{UserID: uuid.UUID(params.ID), ActorID: actor},
 	); err != nil {
 		return nil, responseError(err)
 	}
@@ -102,9 +113,9 @@ func (h *Handler) DeleteUser(
 func userResponse(u *User) *api.UserResponse {
 	return &api.UserResponse{
 		ID:          u.ID.String(),
-		Email:       u.Email,
-		UserName:    u.UserName,
-		DisplayName: u.DisplayName,
+		Email:       u.Email.String(),
+		UserName:    u.UserName.String(),
+		DisplayName: u.DisplayName.String(),
 		CreatedAt:   u.CreatedAt,
 	}
 }
