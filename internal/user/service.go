@@ -98,7 +98,10 @@ func (s *Service) RegisterUser(
 	}, nil
 }
 
-func (s *Service) DeleteUser(ctx context.Context, request UserDeletionRequest) (deletionError error) {
+func (s *Service) DeleteUser(
+	ctx context.Context,
+	request UserDeletionRequest,
+) (deletionError error) {
 	if request.UserID != request.ActorID {
 		return ErrForbidden
 	}
@@ -233,6 +236,7 @@ func userFromRow(row sqlc.User) (*User, error) {
 	if err != nil {
 		return nil, fmt.Errorf("decode user display name: %w", err)
 	}
+
 	return &User{
 		ID:          row.ID,
 		Email:       Email{value: email},

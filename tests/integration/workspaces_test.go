@@ -11,6 +11,7 @@ import (
 	"testing"
 	"uuid"
 
+	googleuuid "github.com/google/uuid"
 	"github.com/waypoint-group/waypoint-be/internal/api"
 	userapi "github.com/waypoint-group/waypoint-be/internal/user"
 	workspaceapi "github.com/waypoint-group/waypoint-be/internal/workspace"
@@ -45,6 +46,7 @@ func TestWorkspaces_CreateMissingAuthorization(t *testing.T) {
 			payload,
 		)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -77,6 +79,7 @@ func TestWorkspaces_CreateInvalidToken(t *testing.T) {
 			payload,
 		)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -104,6 +107,7 @@ func TestWorkspaces_CreateUnregisteredIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusForbidden {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -112,9 +116,11 @@ func TestWorkspaces_CreateUnregisteredIdentity(t *testing.T) {
 			payload,
 		)
 	}
+
 	if got := strings.TrimSpace(string(payload)); got != userapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", userapi.ErrForbidden, got)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -147,6 +153,7 @@ func TestWorkspaces_CreateMissingName(t *testing.T) {
 			payload,
 		)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -179,6 +186,7 @@ func TestWorkspaces_CreateBlankName(t *testing.T) {
 			payload,
 		)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -211,6 +219,7 @@ func TestWorkspaces_CreateMalformedJSON(t *testing.T) {
 			payload,
 		)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -238,6 +247,7 @@ func TestWorkspaces_GetInvalidID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusBadRequest {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -249,6 +259,7 @@ func TestWorkspaces_GetInvalidID(t *testing.T) {
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -276,6 +287,7 @@ func TestWorkspaces_DeleteInvalidID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusBadRequest {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -287,6 +299,7 @@ func TestWorkspaces_DeleteInvalidID(t *testing.T) {
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -315,6 +328,7 @@ func TestWorkspaces_AddMemberInvalidUserID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusBadRequest {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -326,6 +340,7 @@ func TestWorkspaces_AddMemberInvalidUserID(t *testing.T) {
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -354,6 +369,7 @@ func TestWorkspaces_RemoveMemberInvalidUserID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusBadRequest {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -365,6 +381,7 @@ func TestWorkspaces_RemoveMemberInvalidUserID(t *testing.T) {
 	if got := strings.TrimSpace(string(payload)); got != "invalid request parameters" {
 		t.Fatalf("expected error %q, got %q", "invalid request parameters", got)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -393,6 +410,7 @@ func TestWorkspaces_AddMemberMissingUser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusNotFound {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -404,6 +422,7 @@ func TestWorkspaces_AddMemberMissingUser(t *testing.T) {
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrUserNotFound.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrUserNotFound, got)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -432,6 +451,7 @@ func TestWorkspaces_RemoveMemberMissingUser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusNotFound {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -445,6 +465,7 @@ func TestWorkspaces_RemoveMemberMissingUser(t *testing.T) {
 	); got != workspaceapi.ErrWorkspaceMemberNotFound.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrWorkspaceMemberNotFound, got)
 	}
+
 	assertWorkspaceMemberships(t, uut, token, created)
 }
 
@@ -457,11 +478,12 @@ func TestWorkspaces_Create(t *testing.T) {
 	assertWorkspaceMemberships(t, uut, token)
 	created := createTestWorkspace(t, uut, token, "  Engineering  ")
 
-	if created.Name != "Engineering" || created.ID == (uuid.UUID{}) || created.CreatedAt.IsZero() {
+	if created.Name != "Engineering" || created.ID == (googleuuid.UUID{}) ||
+		created.CreatedAt.IsZero() {
 		t.Fatalf("unexpected workspace: %+v", created)
 	}
 	if len(created.Members) != 1 || created.Members[0].UserID.String() != owner.ID ||
-		created.Members[0].Role != workspaceapi.WorkspaceRoleOwner {
+		created.Members[0].Role != api.WorkspaceMemberSummaryRoleOwner {
 		t.Fatalf("expected creator as sole owner, got %+v", created.Members)
 	}
 
@@ -489,6 +511,7 @@ func TestWorkspaces_GetNonMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusForbidden {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -500,6 +523,7 @@ func TestWorkspaces_GetNonMember(t *testing.T) {
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
 	}
+
 	assertWorkspaceMemberships(t, uut, memberToken)
 }
 
@@ -534,11 +558,13 @@ func TestWorkspaces_AddMember(t *testing.T) {
 	if got := response.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
-	var added workspaceapi.WorkspaceMember
+
+	var added api.WorkspaceMember
 	if err := json.NewDecoder(response.Body).Decode(&added); err != nil {
 		t.Fatal(err)
 	}
-	if added.UserID.String() != member.ID || added.Role != workspaceapi.WorkspaceRoleMember ||
+
+	if added.UserID.String() != member.ID || added.Role != api.WorkspaceMemberRoleMember ||
 		added.WorkspaceID != created.ID {
 		t.Fatalf("unexpected membership: %+v", added)
 	}
@@ -597,10 +623,12 @@ func TestWorkspaces_GetMember(t *testing.T) {
 	if got := response.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
-	var read workspaceapi.Workspace
+
+	var read api.Workspace
 	if err := json.NewDecoder(response.Body).Decode(&read); err != nil {
 		t.Fatal(err)
 	}
+
 	if read.ID != created.ID || read.Name != created.Name || len(read.Members) != 2 {
 		t.Fatalf("unexpected workspace: %+v", read)
 	}
@@ -659,6 +687,7 @@ func TestWorkspaces_AddExistingMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusConflict {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -726,6 +755,7 @@ func TestWorkspaces_DeleteAsMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusForbidden {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -793,6 +823,7 @@ func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusForbidden {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -860,6 +891,7 @@ func TestWorkspaces_AddMemberAsMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusForbidden {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -926,6 +958,7 @@ func TestWorkspaces_RemoveOwner(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusConflict {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -993,6 +1026,7 @@ func TestWorkspaces_RemoveMember(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusNoContent {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -1004,6 +1038,7 @@ func TestWorkspaces_RemoveMember(t *testing.T) {
 	if len(payload) != 0 {
 		t.Fatalf("expected empty body, got %s", payload)
 	}
+
 	assertWorkspaceMemberships(t, uut, memberToken)
 }
 
@@ -1026,6 +1061,7 @@ func TestWorkspaces_Delete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusNoContent {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -1037,6 +1073,7 @@ func TestWorkspaces_Delete(t *testing.T) {
 	if len(payload) != 0 {
 		t.Fatalf("expected empty body, got %s", payload)
 	}
+
 	assertWorkspaceMemberships(t, uut, token)
 }
 
@@ -1058,6 +1095,7 @@ func TestWorkspaces_GetMissing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusNotFound {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -1089,6 +1127,7 @@ func TestWorkspaces_DeleteMissing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read response: %v", err)
 	}
+
 	if response.StatusCode != http.StatusNotFound {
 		t.Fatalf(
 			"expected status %d, got %d: %s",
@@ -1118,7 +1157,7 @@ func createTestWorkspace(
 	t *testing.T,
 	uut *testlib.TestWaypoint,
 	token, name string,
-) workspaceapi.Workspace {
+) api.Workspace {
 	t.Helper()
 
 	body, err := json.Marshal(api.CreateWorkspaceRequest{Name: name})
@@ -1145,7 +1184,8 @@ func createTestWorkspace(
 	if got := response.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
-	var result workspaceapi.Workspace
+
+	var result api.Workspace
 	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
 		t.Fatal(err)
 	}
@@ -1158,7 +1198,7 @@ func assertWorkspaceMemberships(
 	t *testing.T,
 	uut *testlib.TestWaypoint,
 	token string,
-	expected ...workspaceapi.Workspace,
+	expected ...api.Workspace,
 ) {
 	t.Helper()
 
@@ -1175,6 +1215,7 @@ func assertWorkspaceMemberships(
 	if got := response.Header.Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
+
 	var profile api.MeResponse
 	if err := json.NewDecoder(response.Body).Decode(&profile); err != nil {
 		t.Fatal(err)

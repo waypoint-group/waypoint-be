@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -32,11 +31,11 @@ func NewService(database *db.Database) *Service {
 // CreateWorkspace atomically creates a workspace and its owner membership.
 func (s *Service) CreateWorkspace(
 	ctx context.Context,
-	input CreateWorkspaceInput,
+	request CreateWorkspaceRequest,
 ) (_ *Workspace, createWorkspaceError error) {
-	name := strings.TrimSpace(input.Name)
-	if name == "" {
-		return nil, ErrInvalidName
+	name, err := ParseWorkspaceName(request.WorkspaceName)
+	if err != nil {
+		return nil, err
 	}
 
 	tx, err := s.database.BeginTx(ctx)
@@ -54,7 +53,7 @@ func (s *Service) CreateWorkspace(
 
 	wsRow, err := tx.CreateWorkspace(
 		ctx,
-		sqlc.CreateWorkspaceParams{ID: uuid.NewV7(), Name: name},
+		sqlc.CreateWorkspaceParams{ID: uuid.NewV7(), Name: name.value.String()},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("create workspace: %w", err)
@@ -63,7 +62,7 @@ func (s *Service) CreateWorkspace(
 		ctx,
 		sqlc.AddWorkspaceMemberParams{
 			WorkspaceID: wsRow.ID,
-			UserID:      input.ActorID,
+			UserID:      request.By,
 			Role:        string(WorkspaceRoleOwner),
 		},
 	)
@@ -77,13 +76,17 @@ func (s *Service) CreateWorkspace(
 		return nil, fmt.Errorf("commit transaction: %w", err)
 	}
 
-	return workspaceFromRows(wsRow, []sqlc.WorkspaceMember{owner}), nil
+	ws, err := workspaceFromRows(wsRow, []sqlc.WorkspaceMember{owner})
+	if err != nil {
+		return nil, err
+	}
+	return ws, nil
 }
 
 // ReadWorkspace returns workspace details to a current member.
 func (s *Service) ReadWorkspace(
 	ctx context.Context,
-	input ReadWorkspaceInput,
+	input ReadWorkspaceRequest,
 ) (_ *Workspace, readWorkspaceError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -115,7 +118,7 @@ func (s *Service) ReadWorkspace(
 
 	isMember := false
 	for _, m := range members {
-		if m.UserID == input.ActorID {
+		if m.UserID == input.By {
 			isMember = true
 			break
 		}
@@ -128,13 +131,17 @@ func (s *Service) ReadWorkspace(
 		return nil, fmt.Errorf("commit transaction: %w", err)
 	}
 
-	return workspaceFromRows(wsRow, members), nil
+	ws, err := workspaceFromRows(wsRow, members)
+	if err != nil {
+		return nil, err
+	}
+	return ws, nil
 }
 
 // AddWorkspaceMember allows the owner to add a registered user as a member.
 func (s *Service) AddWorkspaceMember(
 	ctx context.Context,
-	input AddWorkspaceMemberInput,
+	input AddWorkspaceMemberRequest,
 ) (_ *WorkspaceMember, addWorkspaceMemberError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -161,7 +168,7 @@ func (s *Service) AddWorkspaceMember(
 
 	actor, err := tx.SelectWorkspaceMember(
 		ctx,
-		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.ActorID},
+		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.By},
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -178,7 +185,7 @@ func (s *Service) AddWorkspaceMember(
 		ctx,
 		sqlc.AddWorkspaceMemberParams{
 			WorkspaceID: wsRow.ID,
-			UserID:      input.UserID,
+			UserID:      input.NewMemberID,
 			Role:        string(WorkspaceRoleMember),
 		},
 	)
@@ -204,7 +211,7 @@ func (s *Service) AddWorkspaceMember(
 // RemoveWorkspaceMember allows the owner to remove another user and their channel memberships.
 func (s *Service) RemoveWorkspaceMember(
 	ctx context.Context,
-	input RemoveWorkspaceMemberInput,
+	input RemoveWorkspaceMemberRequest,
 ) (removeWorkspaceMemberError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -233,7 +240,7 @@ func (s *Service) RemoveWorkspaceMember(
 	actor, err := tx.SelectWorkspaceMember(
 		ctx,
 		sqlc.SelectWorkspaceMemberParams{
-			WorkspaceID: wsRow.ID, UserID: input.ActorID,
+			WorkspaceID: wsRow.ID, UserID: input.By,
 		},
 	)
 	if err != nil {
@@ -248,14 +255,14 @@ func (s *Service) RemoveWorkspaceMember(
 	}
 	// Prevent the owner from removing themselves, which would invalidate
 	// the "a workspace always has at least one member (the owner) contract".
-	if input.UserID == input.ActorID {
+	if input.MemberID == input.By {
 		return ErrOwnerRemoval
 	}
 	// Remove the workspace member.
 	removed, err := tx.RemoveWorkspaceMember(
 		ctx,
 		sqlc.RemoveWorkspaceMemberParams{
-			WorkspaceID: wsRow.ID, UserID: input.UserID,
+			WorkspaceID: wsRow.ID, UserID: input.MemberID,
 		},
 	)
 	if err != nil {
@@ -277,7 +284,7 @@ func (s *Service) RemoveWorkspaceMember(
 // Memberships, channels, and channel messages are deleted by cascading foreign keys.
 func (s *Service) DeleteWorkspace(
 	ctx context.Context,
-	input DeleteWorkspaceInput,
+	input DeleteWorkspaceRequest,
 ) (deleteWorkspaceError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -305,7 +312,7 @@ func (s *Service) DeleteWorkspace(
 	// Make sure action was performed by the owner.
 	actor, err := tx.SelectWorkspaceMember(
 		ctx,
-		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.ActorID},
+		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.By},
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -343,18 +350,24 @@ func memberFromRow(row sqlc.WorkspaceMember) WorkspaceMember {
 }
 
 // workspaceFromRows combines workspace details and an ordered membership list.
-func workspaceFromRows(row sqlc.Workspace, members []sqlc.WorkspaceMember) *Workspace {
-	result := &Workspace{
-		ID:        row.ID,
-		Name:      row.Name,
-		CreatedAt: row.CreatedAt.Time,
-		Members:   make([]WorkspaceMemberSummary, 0, len(members)),
+func workspaceFromRows(row sqlc.Workspace, members []sqlc.WorkspaceMember) (*Workspace, error) {
+	Name, err := ParseWorkspaceName(row.Name)
+	if err != nil {
+		return nil, err
 	}
+
+	Members := make([]WorkspaceMemberSummary, 0, len(members))
 	for _, member := range members {
-		result.Members = append(result.Members, WorkspaceMemberSummary{
+		Members = append(Members, WorkspaceMemberSummary{
 			UserID: member.UserID,
 			Role:   WorkspaceRole(member.Role),
 		})
 	}
-	return result
+
+	return &Workspace{
+		ID:        row.ID,
+		Name:      Name,
+		CreatedAt: row.CreatedAt.Time,
+		Members:   Members,
+	}, nil
 }

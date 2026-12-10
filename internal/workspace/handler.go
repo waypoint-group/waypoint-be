@@ -23,13 +23,15 @@ func (h *Handler) CreateWorkspace(
 	if !ok {
 		return nil, errors.New("missing actor in context")
 	}
+
 	result, err := h.service.CreateWorkspace(
 		ctx,
-		CreateWorkspaceInput{Name: req.Name, ActorID: actor},
+		CreateWorkspaceRequest{WorkspaceName: req.Name, By: actor},
 	)
 	if err != nil {
 		return nil, responseError(err)
 	}
+
 	response := workspaceResponse(result)
 	return &response, nil
 }
@@ -44,7 +46,7 @@ func (h *Handler) GetWorkspace(
 	}
 	result, err := h.service.ReadWorkspace(
 		ctx,
-		ReadWorkspaceInput{WorkspaceID: uuid.UUID(params.WorkspaceID), ActorID: actor},
+		ReadWorkspaceRequest{WorkspaceID: uuid.UUID(params.WorkspaceID), By: actor},
 	)
 	if err != nil {
 		return nil, responseError(err)
@@ -63,10 +65,10 @@ func (h *Handler) AddWorkspaceMember(
 	}
 	result, err := h.service.AddWorkspaceMember(
 		ctx,
-		AddWorkspaceMemberInput{
+		AddWorkspaceMemberRequest{
 			WorkspaceID: uuid.UUID(params.WorkspaceID),
-			UserID:      uuid.UUID(params.UserID),
-			ActorID:     actor,
+			NewMemberID: uuid.UUID(params.UserID),
+			By:          actor,
 		},
 	)
 	if err != nil {
@@ -89,10 +91,10 @@ func (h *Handler) RemoveWorkspaceMember(
 	}
 	if err := h.service.RemoveWorkspaceMember(
 		ctx,
-		RemoveWorkspaceMemberInput{
+		RemoveWorkspaceMemberRequest{
 			WorkspaceID: uuid.UUID(params.WorkspaceID),
-			UserID:      uuid.UUID(params.UserID),
-			ActorID:     actor,
+			MemberID:    uuid.UUID(params.UserID),
+			By:          actor,
 		},
 	); err != nil {
 		return nil, responseError(err)
@@ -110,7 +112,7 @@ func (h *Handler) DeleteWorkspace(
 	}
 	if err := h.service.DeleteWorkspace(
 		ctx,
-		DeleteWorkspaceInput{WorkspaceID: uuid.UUID(params.WorkspaceID), ActorID: actor},
+		DeleteWorkspaceRequest{WorkspaceID: uuid.UUID(params.WorkspaceID), By: actor},
 	); err != nil {
 		return nil, responseError(err)
 	}
@@ -123,8 +125,8 @@ func responseError(err error) error {
 	switch {
 	case errors.Is(err, ErrForbidden):
 		status, public = http.StatusForbidden, ErrForbidden.Error()
-	case errors.Is(err, ErrInvalidName):
-		status, public = http.StatusBadRequest, ErrInvalidName.Error()
+	case errors.Is(err, ErrInvalidWorkspaceName):
+		status, public = http.StatusBadRequest, ErrInvalidWorkspaceName.Error()
 	case errors.Is(err, ErrWorkspaceNotFound):
 		status, public = http.StatusNotFound, ErrWorkspaceNotFound.Error()
 	case errors.Is(err, ErrWorkspaceMemberNotFound):
@@ -152,7 +154,7 @@ func workspaceResponse(workspace *Workspace) api.Workspace {
 		})
 	}
 	return api.Workspace{
-		ID: googleuuid.UUID(workspace.ID), Name: workspace.Name,
+		ID: googleuuid.UUID(workspace.ID), Name: workspace.Name.value.String(),
 		CreatedAt: workspace.CreatedAt, Members: members,
 	}
 }

@@ -104,7 +104,7 @@ func (s *CreateUserRequest) SetDisplayName(val string) {
 
 // Ref: #/components/schemas/CreateWorkspaceRequest
 type CreateWorkspaceRequest struct {
-	// Trimmed by the backend; must contain a non-whitespace character.
+	// Trimmed by the backend; must contain 1–32 Unicode code points after trimming.
 	Name string `json:"name"`
 }
 
