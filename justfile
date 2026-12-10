@@ -32,6 +32,6 @@ clean:
 generate-api:
     go generate ./internal/api
 
-check-api: generate-api
-    git diff --exit-code -- internal/api
-    test -z "$(git ls-files --others --exclude-standard internal/api)"
+check-api:
+    sh api/generate.sh --check
+    go test ./internal/httpx ./internal/waypoint

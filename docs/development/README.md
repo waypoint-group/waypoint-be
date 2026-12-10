@@ -35,7 +35,7 @@ Run one integration test with, for example, `go test -tags integration ./tests/i
 
 1. Read the relevant package and its tests before changing behavior.
 2. If the database contract changes, update SQL migrations and `db/queries`, then regenerate `internal/db/sqlc` with `sqlc generate`.
-3. Keep HTTP parsing and status mapping in handlers, business rules in services, and persistence operations in generated queries wrapped by `internal/db`.
+3. Register Gin routes explicitly in `internal/waypoint/router.go`. Keep HTTP parsing/serialization in `internal/httpx`, public error statuses/messages alongside each domain's error declarations via `domainerr.DomainError`, application orchestration in typed handlers, and business rules in services. Edit schemas in `api/openapi.yaml`, run `just generate-api`, and commit `internal/api/types.gen.go`; run `just check-api` to detect generation drift and validate routes. Path bindings remain handwritten in `internal/api/params.go`. Persistence operations remain in generated queries wrapped by `internal/db`.
 4. Add or update tests at the layer where the behavior is observable. Integration tests cover PostgreSQL and real token validation.
 5. Run the narrowest useful check, then `just check` when the full Docker-backed suite is available.
 

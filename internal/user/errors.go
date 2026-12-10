@@ -1,22 +1,27 @@
 package user
 
-import "errors"
+import (
+	"net/http"
+
+	"github.com/waypoint-group/waypoint-be/internal/domainerr"
+)
 
 var (
-	// 400
-	ErrInvalidEmail       = errors.New("invalid email")
-	ErrInvalidUserName    = errors.New("invalid user name")
-	ErrInvalidDisplayName = errors.New("invalid display name")
-	ErrInvalidIdentity    = errors.New("identity issuer and subject are required")
+	ErrInvalidEmail       = invalidInput("invalid email")
+	ErrInvalidUserName    = invalidInput("invalid user name")
+	ErrInvalidDisplayName = invalidInput("invalid display name")
+	ErrInvalidIdentity    = invalidInput("identity issuer and subject are required")
 
-	// 403
-	ErrForbidden = errors.New("insufficient user permissions")
+	ErrForbidden = domainerr.New(http.StatusForbidden, "insufficient user permissions")
 
-	// 404
-	ErrNotFound = errors.New("user not found")
+	ErrNotFound = domainerr.New(http.StatusNotFound, "user not found")
 
-	// 409
-	ErrUserNameTaken = errors.New("user name already in use")
-	ErrEmailTaken    = errors.New("email already in use")
-	ErrIdentityTaken = errors.New("user identity already in use")
+	ErrUserNameTaken = domainerr.New(http.StatusConflict, "user name already in use")
+	ErrEmailTaken    = domainerr.New(http.StatusConflict, "email already in use")
+	ErrIdentityTaken = domainerr.New(http.StatusConflict, "user identity already in use")
 )
+
+func invalidInput(message string) *domainerr.Error {
+	return domainerr.New(http.StatusBadRequest, message).
+		WithPublicMessage("invalid request body: " + message)
+}

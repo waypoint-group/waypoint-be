@@ -11,7 +11,6 @@ import (
 	"testing"
 	"uuid"
 
-	googleuuid "github.com/google/uuid"
 	"github.com/waypoint-group/waypoint-be/internal/api"
 	userapi "github.com/waypoint-group/waypoint-be/internal/user"
 	workspaceapi "github.com/waypoint-group/waypoint-be/internal/workspace"
@@ -478,12 +477,12 @@ func TestWorkspaces_Create(t *testing.T) {
 	assertWorkspaceMemberships(t, uut, token)
 	created := createTestWorkspace(t, uut, token, "  Engineering  ")
 
-	if created.Name != "Engineering" || created.ID == (googleuuid.UUID{}) ||
+	if created.Name != "Engineering" || created.ID == (uuid.UUID{}) ||
 		created.CreatedAt.IsZero() {
 		t.Fatalf("unexpected workspace: %+v", created)
 	}
 	if len(created.Members) != 1 || created.Members[0].UserID.String() != owner.ID ||
-		created.Members[0].Role != api.WorkspaceMemberSummaryRoleOwner {
+		created.Members[0].Role != "owner" {
 		t.Fatalf("expected creator as sole owner, got %+v", created.Members)
 	}
 
@@ -564,7 +563,7 @@ func TestWorkspaces_AddMember(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if added.UserID.String() != member.ID || added.Role != api.WorkspaceMemberRoleMember ||
+	if added.UserID.String() != member.ID || added.Role != "member" ||
 		added.WorkspaceID != created.ID {
 		t.Fatalf("unexpected membership: %+v", added)
 	}

@@ -1,31 +1,37 @@
 package user
 
 import (
-	"context"
-	"errors"
 	"net/http"
 	"uuid"
 
+	"github.com/gin-gonic/gin"
 	"github.com/waypoint-group/waypoint-be/internal/api"
 	"github.com/waypoint-group/waypoint-be/internal/authn"
+	"github.com/waypoint-group/waypoint-be/internal/httpx"
 )
 
 type Handler struct{ service *Service }
 
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
 
-func (h *Handler) CreateUser(
-	ctx context.Context,
-	req *api.CreateUserRequest,
-) (api.CreateUserRes, error) {
+func (h *Handler) CreateUser(c *gin.Context) {
+	var req api.CreateUserRequest
+	if err := httpx.BindJSON(c, &req); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+
+	ctx := c.Request.Context()
 	claims, ok := authn.IdentityClaims(ctx)
 	if !ok {
-		return nil, errors.New("missing identity in context")
+		httpx.Fail(c, httpx.ErrMissingIdentity)
+		return
 	}
 
 	identity, err := NewExternalIdentity(claims.Issuer, claims.Subject)
 	if err != nil {
-		return nil, responseError(err)
+		httpx.Fail(c, err)
+		return
 	}
 
 	result, err := h.service.RegisterUser(
@@ -38,42 +44,54 @@ func (h *Handler) CreateUser(
 		},
 	)
 	if err != nil {
-		return nil, responseError(err)
+		httpx.Fail(c, err)
+		return
 	}
 
-	return userResponse(result), nil
+	c.JSON(http.StatusCreated, userResponse(result))
 }
 
-func (h *Handler) GetUser(ctx context.Context, params api.GetUserParams) (api.GetUserRes, error) {
-	result, err := h.service.ReadUser(ctx, uuid.UUID(params.ID))
+func (h *Handler) GetUser(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		return nil, responseError(err)
+		httpx.Fail(c, httpx.ErrInvalidRequestParameters)
+		return
 	}
-	return userResponse(result), nil
+
+	user, err := h.service.ReadUser(c.Request.Context(), id)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, userResponse(user))
 }
 
-func (h *Handler) ListUsers(ctx context.Context) (api.ListUsersRes, error) {
-	users, err := h.service.ListUsers(ctx)
+func (h *Handler) ListUsers(c *gin.Context) {
+	users, err := h.service.ListUsers(c.Request.Context())
 	if err != nil {
-		return nil, responseError(err)
+		httpx.Fail(c, err)
+		return
 	}
 
-	result := &api.ListUsersResponse{Users: make([]api.UserResponse, 0, len(users))}
+	response := &api.ListUsersResponse{Users: make([]api.UserResponse, 0, len(users))}
 	for i := range users {
-		result.Users = append(result.Users, *userResponse(&users[i]))
+		response.Users = append(response.Users, *userResponse(&users[i]))
 	}
-	return result, nil
+	c.JSON(http.StatusOK, response)
 }
 
-func (h *Handler) Me(ctx context.Context) (api.MeRes, error) {
+func (h *Handler) Me(c *gin.Context) {
+	ctx := c.Request.Context()
 	claims, ok := authn.IdentityClaims(ctx)
 	if !ok {
-		return nil, errors.New("missing identity in context")
+		httpx.Fail(c, httpx.ErrMissingIdentity)
+		return
 	}
 
 	profile, err := h.service.ReadUserProfile(ctx, claims.Issuer, claims.Subject)
 	if err != nil {
-		return nil, responseError(err)
+		httpx.Fail(c, err)
+		return
 	}
 
 	result := &api.MeResponse{
@@ -89,25 +107,31 @@ func (h *Handler) Me(ctx context.Context) (api.MeRes, error) {
 			},
 		)
 	}
-	return result, nil
+	c.JSON(http.StatusOK, result)
 }
 
-func (h *Handler) DeleteUser(
-	ctx context.Context,
-	params api.DeleteUserParams,
-) (api.DeleteUserRes, error) {
+func (h *Handler) DeleteUser(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, httpx.ErrInvalidRequestParameters)
+		return
+	}
+
+	ctx := c.Request.Context()
 	actor, ok := authn.ActorID(ctx)
 	if !ok {
-		return nil, errors.New("missing actor in context")
+		httpx.Fail(c, httpx.ErrMissingActor)
+		return
 	}
 
 	if err := h.service.DeleteUser(
 		ctx,
-		DeleteUserRequest{UserID: uuid.UUID(params.ID), By: actor},
+		DeleteUserRequest{UserID: id, By: actor},
 	); err != nil {
-		return nil, responseError(err)
+		httpx.Fail(c, err)
+		return
 	}
-	return &api.DeleteUserNoContent{}, nil
+	c.Status(http.StatusNoContent)
 }
 
 func userResponse(u *User) *api.UserResponse {
@@ -118,28 +142,4 @@ func userResponse(u *User) *api.UserResponse {
 		DisplayName: u.DisplayName.String(),
 		CreatedAt:   u.CreatedAt,
 	}
-}
-
-// responseError maps domain errors to the documented HTTP responses.
-func responseError(err error) error {
-	status, public := http.StatusInternalServerError, "internal server error"
-	switch {
-	case errors.Is(err, ErrForbidden):
-		status, public = http.StatusForbidden, err.Error()
-	case errors.Is(err, ErrNotFound):
-		status, public = http.StatusNotFound, err.Error()
-	case errors.Is(err, ErrEmailTaken),
-		errors.Is(err, ErrUserNameTaken),
-		errors.Is(err, ErrIdentityTaken):
-		status, public = http.StatusConflict, err.Error()
-	case errors.Is(err, ErrInvalidEmail),
-		errors.Is(err, ErrInvalidUserName),
-		errors.Is(err, ErrInvalidDisplayName),
-		errors.Is(err, ErrInvalidIdentity):
-		status, public = http.StatusBadRequest, "invalid request body: "+err.Error()
-	}
-	if status == http.StatusInternalServerError {
-		return err
-	}
-	return &api.HTTPError{Status: status, Message: public}
 }

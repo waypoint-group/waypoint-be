@@ -1,0 +1,16 @@
+package: api
+generate:
+  models: true
+output-options:
+  name-normalizer: ToCamelCaseWithInitialisms
+  skip-enum-validate: true
+  type-mapping:
+    string:
+      formats:
+        uuid:
+          type: uuid.UUID
+          import: uuid
+  struct-tags:
+    tags:
+      - name: binding
+        template: '{{if not .IsOptional}}required{{end}}'
