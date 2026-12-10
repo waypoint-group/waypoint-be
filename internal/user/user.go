@@ -40,7 +40,7 @@ type WorkspaceMembership struct {
 	WorkspaceName string
 }
 
-type UserDeletionRequest struct{ UserID, ActorID uuid.UUID }
+type DeleteUserRequest struct{ UserID, By uuid.UUID }
 
 type Email struct{ value text.Text }
 

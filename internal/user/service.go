@@ -100,9 +100,9 @@ func (s *Service) RegisterUser(
 
 func (s *Service) DeleteUser(
 	ctx context.Context,
-	request UserDeletionRequest,
+	request DeleteUserRequest,
 ) (deletionError error) {
-	if request.UserID != request.ActorID {
+	if request.UserID != request.By {
 		return ErrForbidden
 	}
 

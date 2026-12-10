@@ -103,7 +103,7 @@ func (h *Handler) DeleteUser(
 
 	if err := h.service.DeleteUser(
 		ctx,
-		UserDeletionRequest{UserID: uuid.UUID(params.ID), ActorID: actor},
+		DeleteUserRequest{UserID: uuid.UUID(params.ID), By: actor},
 	); err != nil {
 		return nil, responseError(err)
 	}
