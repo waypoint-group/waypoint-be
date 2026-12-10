@@ -294,7 +294,7 @@ components:
       properties:
         name:
           type: string
-          description: Trimmed by the backend; must contain a non-whitespace character.
+          description: Trimmed by the backend; must contain 1–32 Unicode code points after trimming.
           minLength: 1
     Workspace:
       type: object
