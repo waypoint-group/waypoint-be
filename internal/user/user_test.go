@@ -13,6 +13,13 @@ func TestParseUsernameRejectsTooShort(t *testing.T) {
 	}
 }
 
+func TestParseUsernameRejectsTooLong(t *testing.T) {
+	_, err := ParseUsername(strings.Repeat("a", MaxUserNameLength+1))
+	if !errors.Is(err, ErrInvalidUserName) {
+		t.Fatalf("expected ErrInvalidUserName, got %v", err)
+	}
+}
+
 func TestParseUsernameRejectsLeadingUnderscore(t *testing.T) {
 	_, err := ParseUsername("_abc")
 	if !errors.Is(err, ErrInvalidUserName) {
@@ -45,69 +52,6 @@ func TestParseUsernameRejectsNonASCII(t *testing.T) {
 	_, err := ParseUsername("àbc")
 	if !errors.Is(err, ErrInvalidUserName) {
 		t.Fatalf("expected ErrInvalidUserName, got %v", err)
-	}
-}
-
-func TestParseUsernameRejectsTooLong(t *testing.T) {
-	_, err := ParseUsername(strings.Repeat("a", MaxUserNameLength+1))
-	if !errors.Is(err, ErrInvalidUserName) {
-		t.Fatalf("expected ErrInvalidUserName, got %v", err)
-	}
-}
-
-func TestParseEmailRejectsEmpty(t *testing.T) {
-	_, err := ParseEmail("")
-	if !errors.Is(err, ErrInvalidEmail) {
-		t.Fatalf("expected ErrInvalidEmail, got %v", err)
-	}
-}
-
-func TestParseEmailRejectsMissingDomain(t *testing.T) {
-	_, err := ParseEmail("ada")
-	if !errors.Is(err, ErrInvalidEmail) {
-		t.Fatalf("expected ErrInvalidEmail, got %v", err)
-	}
-}
-
-func TestParseEmailRejectsDisplayName(t *testing.T) {
-	_, err := ParseEmail("Ada <ada@example.com>")
-	if !errors.Is(err, ErrInvalidEmail) {
-		t.Fatalf("expected ErrInvalidEmail, got %v", err)
-	}
-}
-
-func TestParseEmailRejectsAngleBrackets(t *testing.T) {
-	_, err := ParseEmail("<ada@example.com>")
-	if !errors.Is(err, ErrInvalidEmail) {
-		t.Fatalf("expected ErrInvalidEmail, got %v", err)
-	}
-}
-
-func TestParseEmailRejectsComment(t *testing.T) {
-	_, err := ParseEmail("ada@example.com (Ada)")
-	if !errors.Is(err, ErrInvalidEmail) {
-		t.Fatalf("expected ErrInvalidEmail, got %v", err)
-	}
-}
-
-func TestParseDisplayNameRejectsEmpty(t *testing.T) {
-	_, err := ParseDisplayName("")
-	if !errors.Is(err, ErrInvalidDisplayName) {
-		t.Fatalf("expected ErrInvalidDisplayName, got %v", err)
-	}
-}
-
-func TestParseDisplayNameRejectsWhitespaceOnly(t *testing.T) {
-	_, err := ParseDisplayName(" \t\n")
-	if !errors.Is(err, ErrInvalidDisplayName) {
-		t.Fatalf("expected ErrInvalidDisplayName, got %v", err)
-	}
-}
-
-func TestParseDisplayNameRejectsTooManyRunes(t *testing.T) {
-	_, err := ParseDisplayName(strings.Repeat("界", MaxDisplayNameLength+1))
-	if !errors.Is(err, ErrInvalidDisplayName) {
-		t.Fatalf("expected ErrInvalidDisplayName, got %v", err)
 	}
 }
 
@@ -151,6 +95,41 @@ func TestParseUsernameLowercasesLetters(t *testing.T) {
 	}
 }
 
+func TestParseEmailRejectsEmpty(t *testing.T) {
+	_, err := ParseEmail("")
+	if !errors.Is(err, ErrInvalidEmail) {
+		t.Fatalf("expected ErrInvalidEmail, got %v", err)
+	}
+}
+
+func TestParseEmailRejectsMissingDomain(t *testing.T) {
+	_, err := ParseEmail("ada")
+	if !errors.Is(err, ErrInvalidEmail) {
+		t.Fatalf("expected ErrInvalidEmail, got %v", err)
+	}
+}
+
+func TestParseEmailRejectsDisplayName(t *testing.T) {
+	_, err := ParseEmail("Ada <ada@example.com>")
+	if !errors.Is(err, ErrInvalidEmail) {
+		t.Fatalf("expected ErrInvalidEmail, got %v", err)
+	}
+}
+
+func TestParseEmailRejectsAngleBrackets(t *testing.T) {
+	_, err := ParseEmail("<ada@example.com>")
+	if !errors.Is(err, ErrInvalidEmail) {
+		t.Fatalf("expected ErrInvalidEmail, got %v", err)
+	}
+}
+
+func TestParseEmailRejectsComment(t *testing.T) {
+	_, err := ParseEmail("ada@example.com (Ada)")
+	if !errors.Is(err, ErrInvalidEmail) {
+		t.Fatalf("expected ErrInvalidEmail, got %v", err)
+	}
+}
+
 func TestParseEmailTrimsWhitespace(t *testing.T) {
 	got, err := ParseEmail(" Ada@example.com ")
 	want := "Ada@example.com"
@@ -164,6 +143,27 @@ func TestParseEmailLowercasesDomainOnly(t *testing.T) {
 	want := "Ada@example.com"
 	if err != nil || got.String() != want {
 		t.Fatalf("got %q, %v; want %q", got.String(), err, want)
+	}
+}
+
+func TestParseDisplayNameRejectsEmpty(t *testing.T) {
+	_, err := ParseDisplayName("")
+	if !errors.Is(err, ErrInvalidDisplayName) {
+		t.Fatalf("expected ErrInvalidDisplayName, got %v", err)
+	}
+}
+
+func TestParseDisplayNameRejectsWhitespaceOnly(t *testing.T) {
+	_, err := ParseDisplayName(" \t\n")
+	if !errors.Is(err, ErrInvalidDisplayName) {
+		t.Fatalf("expected ErrInvalidDisplayName, got %v", err)
+	}
+}
+
+func TestParseDisplayNameRejectsTooManyRunes(t *testing.T) {
+	_, err := ParseDisplayName(strings.Repeat("界", MaxDisplayNameLength+1))
+	if !errors.Is(err, ErrInvalidDisplayName) {
+		t.Fatalf("expected ErrInvalidDisplayName, got %v", err)
 	}
 }
 
