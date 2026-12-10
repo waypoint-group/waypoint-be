@@ -58,6 +58,7 @@ func (s *Service) CreateWorkspace(
 	if err != nil {
 		return nil, fmt.Errorf("create workspace: %w", err)
 	}
+
 	owner, err := tx.AddWorkspaceMember(
 		ctx,
 		sqlc.AddWorkspaceMemberParams{
@@ -86,7 +87,7 @@ func (s *Service) CreateWorkspace(
 // ReadWorkspace returns workspace details to a current member.
 func (s *Service) ReadWorkspace(
 	ctx context.Context,
-	input ReadWorkspaceRequest,
+	request ReadWorkspaceRequest,
 ) (_ *Workspace, readWorkspaceError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -103,7 +104,7 @@ func (s *Service) ReadWorkspace(
 
 	// Keep the permission check and returned membership list consistent with
 	// concurrent additions, removals, and workspace deletion.
-	wsRow, err := tx.LockWorkspaceRow(ctx, input.WorkspaceID)
+	wsRow, err := tx.LockWorkspaceRow(ctx, request.WorkspaceID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrWorkspaceNotFound
 	}
@@ -111,14 +112,15 @@ func (s *Service) ReadWorkspace(
 		return nil, fmt.Errorf("lock workspace: %w", err)
 	}
 
-	members, err := tx.ListWorkspaceMembers(ctx, input.WorkspaceID)
+	members, err := tx.ListWorkspaceMembers(ctx, request.WorkspaceID)
 	if err != nil {
 		return nil, fmt.Errorf("list workspace members: %w", err)
 	}
 
+	// TODO: Check this via SQL.
 	isMember := false
 	for _, m := range members {
-		if m.UserID == input.By {
+		if m.UserID == request.By {
 			isMember = true
 			break
 		}
@@ -141,7 +143,7 @@ func (s *Service) ReadWorkspace(
 // AddWorkspaceMember allows the owner to add a registered user as a member.
 func (s *Service) AddWorkspaceMember(
 	ctx context.Context,
-	input AddWorkspaceMemberRequest,
+	request AddWorkspaceMemberRequest,
 ) (_ *WorkspaceMember, addWorkspaceMemberError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -158,7 +160,7 @@ func (s *Service) AddWorkspaceMember(
 
 	// Lock before checking membership so concurrent workspace operations cannot
 	// invalidate the permission or membership checks before commit.
-	wsRow, err := tx.LockWorkspaceRow(ctx, input.WorkspaceID)
+	wsRow, err := tx.LockWorkspaceRow(ctx, request.WorkspaceID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrWorkspaceNotFound
 	}
@@ -168,7 +170,7 @@ func (s *Service) AddWorkspaceMember(
 
 	actor, err := tx.SelectWorkspaceMember(
 		ctx,
-		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.By},
+		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: request.By},
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -177,6 +179,7 @@ func (s *Service) AddWorkspaceMember(
 
 		return nil, fmt.Errorf("read actor membership: %w", err)
 	}
+
 	if actor.Role != string(WorkspaceRoleOwner) {
 		return nil, ErrForbidden
 	}
@@ -185,7 +188,7 @@ func (s *Service) AddWorkspaceMember(
 		ctx,
 		sqlc.AddWorkspaceMemberParams{
 			WorkspaceID: wsRow.ID,
-			UserID:      input.NewMemberID,
+			UserID:      request.NewMemberID,
 			Role:        string(WorkspaceRoleMember),
 		},
 	)
@@ -211,7 +214,7 @@ func (s *Service) AddWorkspaceMember(
 // RemoveWorkspaceMember allows the owner to remove another user and their channel memberships.
 func (s *Service) RemoveWorkspaceMember(
 	ctx context.Context,
-	input RemoveWorkspaceMemberRequest,
+	request RemoveWorkspaceMemberRequest,
 ) (removeWorkspaceMemberError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -228,7 +231,7 @@ func (s *Service) RemoveWorkspaceMember(
 
 	// Lock before checking membership so concurrent workspace operations cannot
 	// invalidate the permission or membership checks before commit.
-	wsRow, err := tx.LockWorkspaceRow(ctx, input.WorkspaceID)
+	wsRow, err := tx.LockWorkspaceRow(ctx, request.WorkspaceID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrWorkspaceNotFound
@@ -236,11 +239,12 @@ func (s *Service) RemoveWorkspaceMember(
 
 		return fmt.Errorf("lock workspace: %w", err)
 	}
+
 	// Make sure action was performed by the owner.
 	actor, err := tx.SelectWorkspaceMember(
 		ctx,
 		sqlc.SelectWorkspaceMemberParams{
-			WorkspaceID: wsRow.ID, UserID: input.By,
+			WorkspaceID: wsRow.ID, UserID: request.By,
 		},
 	)
 	if err != nil {
@@ -250,24 +254,28 @@ func (s *Service) RemoveWorkspaceMember(
 
 		return fmt.Errorf("read actor membership: %w", err)
 	}
+
 	if actor.Role != string(WorkspaceRoleOwner) {
 		return ErrForbidden
 	}
+
 	// Prevent the owner from removing themselves, which would invalidate
 	// the "a workspace always has at least one member (the owner) contract".
-	if input.MemberID == input.By {
+	if request.MemberID == request.By {
 		return ErrOwnerRemoval
 	}
+
 	// Remove the workspace member.
 	removed, err := tx.RemoveWorkspaceMember(
 		ctx,
 		sqlc.RemoveWorkspaceMemberParams{
-			WorkspaceID: wsRow.ID, UserID: input.MemberID,
+			WorkspaceID: wsRow.ID, UserID: request.MemberID,
 		},
 	)
 	if err != nil {
 		return fmt.Errorf("remove workspace member: %w", err)
 	}
+
 	if removed == 0 {
 		return ErrWorkspaceMemberNotFound
 	}
@@ -284,7 +292,7 @@ func (s *Service) RemoveWorkspaceMember(
 // Memberships, channels, and channel messages are deleted by cascading foreign keys.
 func (s *Service) DeleteWorkspace(
 	ctx context.Context,
-	input DeleteWorkspaceRequest,
+	request DeleteWorkspaceRequest,
 ) (deleteWorkspaceError error) {
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
@@ -301,7 +309,7 @@ func (s *Service) DeleteWorkspace(
 
 	// Lock before checking membership so concurrent workspace operations cannot
 	// invalidate the permission or membership checks before commit.
-	wsRow, err := tx.LockWorkspaceRow(ctx, input.WorkspaceID)
+	wsRow, err := tx.LockWorkspaceRow(ctx, request.WorkspaceID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrWorkspaceNotFound
@@ -309,10 +317,11 @@ func (s *Service) DeleteWorkspace(
 
 		return fmt.Errorf("lock workspace: %w", err)
 	}
+
 	// Make sure action was performed by the owner.
 	actor, err := tx.SelectWorkspaceMember(
 		ctx,
-		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: input.By},
+		sqlc.SelectWorkspaceMemberParams{WorkspaceID: wsRow.ID, UserID: request.By},
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -321,14 +330,17 @@ func (s *Service) DeleteWorkspace(
 
 		return fmt.Errorf("read actor membership: %w", err)
 	}
+
 	if actor.Role != string(WorkspaceRoleOwner) {
 		return ErrForbidden
 	}
+
 	// Delete the workspace.
 	removed, err := tx.DeleteWorkspace(ctx, wsRow.ID)
 	if err != nil {
 		return fmt.Errorf("delete workspace: %w", err)
 	}
+
 	if removed == 0 {
 		return ErrWorkspaceNotFound
 	}
