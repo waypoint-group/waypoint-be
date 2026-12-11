@@ -1,20 +1,22 @@
 package workspace
 
 import (
-	"errors"
+	"net/http"
+
+	"github.com/waypoint-group/waypoint-be/internal/domainerr"
 )
 
 var (
-	// 400
-	ErrInvalidWorkspaceName = errors.New("invalid workspace name")
-	ErrAlreadyMember        = errors.New("user is already a workspace member")
-	ErrOwnerRemoval         = errors.New("cannot remove workspace owner")
+	ErrInvalidWorkspaceName = domainerr.New(http.StatusBadRequest, "invalid workspace name")
+	ErrAlreadyMember        = domainerr.New(
+		http.StatusConflict,
+		"user is already a workspace member",
+	)
+	ErrOwnerRemoval = domainerr.New(http.StatusConflict, "cannot remove workspace owner")
 
-	// 403
-	ErrForbidden = errors.New("insufficient workspace permissions")
+	ErrForbidden = domainerr.New(http.StatusForbidden, "insufficient workspace permissions")
 
-	// 404
-	ErrWorkspaceNotFound       = errors.New("workspace not found")
-	ErrWorkspaceMemberNotFound = errors.New("workspace member not found")
-	ErrUserNotFound            = errors.New("user not found")
+	ErrWorkspaceNotFound       = domainerr.New(http.StatusNotFound, "workspace not found")
+	ErrWorkspaceMemberNotFound = domainerr.New(http.StatusNotFound, "workspace member not found")
+	ErrUserNotFound            = domainerr.New(http.StatusNotFound, "user not found")
 )

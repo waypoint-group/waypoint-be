@@ -1,4 +1,4 @@
-// Package api contains generated HTTP contract types, separate from domain models.
+// Package api contains generated HTTP models and handwritten Gin path bindings.
 package api
 
-//go:generate go tool ogen --config ../../api/ogen.yaml --clean --target . --package api ../../api/openapi.yaml
+//go:generate sh ../../api/generate.sh

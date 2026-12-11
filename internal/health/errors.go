@@ -1,5 +1,9 @@
 package health
 
-import "errors"
+import (
+	"net/http"
 
-var ErrDatabaseUnavailable = errors.New("database unavailable")
+	"github.com/waypoint-group/waypoint-be/internal/domainerr"
+)
+
+var ErrDatabaseUnavailable = domainerr.New(http.StatusServiceUnavailable, "database unavailable")

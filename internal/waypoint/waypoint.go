@@ -41,11 +41,7 @@ func New(cfg *Config) (*Waypoint, error) {
 	}
 
 	services := newServices(database)
-	router, err := newRouter(database, services, cfg)
-	if err != nil {
-		database.Close()
-		return nil, fmt.Errorf("configure router: %w", err)
-	}
+	router := newRouter(database, services, cfg)
 	return &Waypoint{
 		Database: database,
 		Services: services,

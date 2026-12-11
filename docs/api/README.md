@@ -1,6 +1,6 @@
 # HTTP API
 
-The server uses Go's `net/http` `ServeMux` method and path patterns. The local default address is `http://localhost:8080`. JSON responses use `application/json`; error responses are plain text. Request bodies are capped at 1 MiB for routes that read/decode them.
+The server uses explicitly registered Gin routes and shared typed-handler adapters. The local default address is `http://localhost:8080`. JSON responses use `application/json`; error responses are plain text. Request bodies are capped at 1 MiB for routes that read/decode them.
 
 ## Routes
 
@@ -23,7 +23,7 @@ The server uses Go's `net/http` `ServeMux` method and path patterns. The local d
 
 Authenticated routes require one `Authorization: Bearer <token>` header. At startup the service fetches OIDC discovery metadata from the configured issuer, then resolves keys from its JWKS URI. Tokens must use RS256 and have a valid signature, exact issuer, configured audience, expiration, and nonempty subject. `/users` requires an email claim to create a usable profile; other identity lookups use `iss` and `sub`.
 
-A valid access token must map to a local user for the request to be authorized; otherwise, the service returns `403 Forbidden`. See [local setup](../development/local-setup.md) for a working Keycloak example.
+Workspace operations and user deletion require the access token to map to a local user; otherwise, the service returns `403 Forbidden`. Registration and `/me` accept verified identities without a local user. See [local setup](../development/local-setup.md) for a working Keycloak example.
 
 ## Request and response shapes
 
@@ -53,4 +53,4 @@ The user endpoints return user identifiers and profile values using `id`, `email
 - `409`: operation conflicts with existing state, such as registering an existing user identity.
 - `500`: unexpected server or database failure.
 
-For exact request validation and error mapping, use the relevant domain's handlers and errors as the source of truth. Follow [route registration](../../internal/waypoint/router.go) to the handler for a given endpoint; for example, user creation is handled in `internal/user`. Internal service operations are exposed over HTTP only when a route is registered for them.
+Request/response shapes are generated from `api/openapi.yaml` into `internal/api/types.gen.go`; `internal/httpx` owns transport validation and domain errors expose their HTTP status and public message through `domainerr.DomainError`. The [HTTP contract guide](../../api/README.md) explains how to add a typed handler. Follow [route registration](../../internal/waypoint/router.go) to the handler for a given endpoint; for example, user creation is handled in `internal/user`. Internal service operations are exposed over HTTP only when a route is registered for them.

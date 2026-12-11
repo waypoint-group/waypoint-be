@@ -3,72 +3,68 @@ package waypoint
 import (
 	"net/http"
 
-	"github.com/waypoint-group/waypoint-be/internal/api"
+	"github.com/gin-gonic/gin"
 	"github.com/waypoint-group/waypoint-be/internal/db"
 	"github.com/waypoint-group/waypoint-be/internal/health"
+	"github.com/waypoint-group/waypoint-be/internal/httpx"
 	"github.com/waypoint-group/waypoint-be/internal/user"
 	"github.com/waypoint-group/waypoint-be/internal/workspace"
 )
 
-type (
-	healthHandler    = health.Handler
-	userHandler      = user.Handler
-	workspaceHandler = workspace.Handler
-)
-
-// apiHandler combines the domain handlers into ogen's operation interface.
-type apiHandler struct {
-	*healthHandler
-	*userHandler
-	*workspaceHandler
-}
-
-func newRouter(database *db.Database, services *Services, cfg *Config) (*http.ServeMux, error) {
-	handlers := &apiHandler{
-		health.NewHandler(database),
-		user.NewHandler(services.Users),
-		workspace.NewHandler(services.Workspaces),
-	}
-	security := &apiSecurity{users: services.Users, jwtConfig: cfg.JWT}
-	server, err := api.NewServer(handlers, security, api.WithErrorHandler(api.HandleError))
-	if err != nil {
-		return nil, err
-	}
-
-	// Generated router does not have implicit HEAD support. Add an adapter that
-	// redirects HEAD requests as GET to the router, restoring HEAD support.
-	headSupport := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodHead {
-			r = r.Clone(r.Context())
-			r.Method = http.MethodGet
-		}
-		server.ServeHTTP(w, r)
+func newRouter(database *db.Database, services *Services, cfg *Config) *gin.Engine {
+	router := gin.New()
+	router.HandleMethodNotAllowed = true
+	router.RedirectTrailingSlash = false
+	router.Use(httpx.Errors(), gin.CustomRecovery(func(c *gin.Context, _ any) {
+		httpx.Fail(
+			c,
+			&httpx.HTTPError{
+				Status:  http.StatusInternalServerError,
+				Message: "internal server error",
+			},
+		)
+	}))
+	router.Use(func(c *gin.Context) {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
 	})
-	maxBytes := http.MaxBytesHandler(
-		headSupport,
-		1<<20,
-	)
 
-	mux := http.NewServeMux()
+	health := health.NewHandler(database)
+	users := user.NewHandler(services.Users)
+	workspaces := workspace.NewHandler(services.Workspaces)
+
+	security := &apiSecurity{users: services.Users, jwtConfig: cfg.JWT}
+
+	identity := router.Group("", security.authenticate)
+	actor := identity.Group("", security.resolveActor)
 
 	// Health
-	mux.Handle("GET /healthz", maxBytes)
-	mux.Handle("GET /readyz", maxBytes)
+	router.GET("/healthz", health.Healthz)
+	router.GET("/readyz", health.Readyz)
+
+	// Profile
+	identity.GET("/me", users.Me)
 
 	// Users
-	// TODO: ListUsers should be admin only.
-	mux.Handle("GET /users", maxBytes)
-	mux.Handle("GET /users/{id}", maxBytes)
-	mux.Handle("POST /users", maxBytes)
-	mux.Handle("DELETE /users/{id}", maxBytes)
-	mux.Handle("GET /me", maxBytes)
+	identity.POST("/users", users.CreateUser)
+	router.GET("/users/:id", users.GetUser)
+	// TODO: Should be removed or only included in test builds.
+	router.GET("/users", users.ListUsers)
+	actor.DELETE("/users/:id", users.DeleteUser)
 
 	// Workspaces
-	mux.Handle("POST /workspaces", maxBytes)
-	mux.Handle("GET /workspaces/{workspace_id}", maxBytes)
-	mux.Handle("DELETE /workspaces/{workspace_id}", maxBytes)
-	mux.Handle("POST /workspaces/{workspace_id}/users/{user_id}", maxBytes)
-	mux.Handle("DELETE /workspaces/{workspace_id}/users/{user_id}", maxBytes)
+	actor.POST("/workspaces", workspaces.CreateWorkspace)
+	actor.GET("/workspaces/:workspace_id", workspaces.GetWorkspace)
+	actor.DELETE("/workspaces/:workspace_id", workspaces.DeleteWorkspace)
 
-	return mux, nil
+	// Workspace membership
+	actor.POST(
+		"/workspaces/:workspace_id/users/:user_id",
+		workspaces.AddWorkspaceMember,
+	)
+	actor.DELETE(
+		"/workspaces/:workspace_id/users/:user_id",
+		workspaces.RemoveWorkspaceMember,
+	)
+
+	return router
 }
