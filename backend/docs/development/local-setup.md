@@ -4,11 +4,12 @@ This setup runs PostgreSQL and Keycloak in Docker Compose and runs the Go API on
 
 ## Start dependencies and API
 
-Before running Compose, set the required Keycloak values listed in [Compose services and overrides](#compose-services-and-overrides) in the repository-root `.env` file or exported environment.
+Before running Compose, set the required Keycloak values listed in [Compose services and overrides](#compose-services-and-overrides) in the `backend/.env` file or exported environment.
 
-From the repository root:
+From the repository root, enter the backend directory first:
 
 ```sh
+cd backend
 go mod download
 docker compose up -d --wait postgres keycloak
 export WAYPOINT_DATABASE_URL='postgres://postgres:secret@localhost:5433/waypoint?sslmode=disable'
@@ -63,7 +64,7 @@ The API uses the token's `email`, `iss`, and `sub` claims. The request body supp
 | Keycloak   | `localhost:8081` | Realm `waypoint`; admin console at `/admin/`, default master-realm login `admin` / `secret`       |
 | pgAdmin    | `localhost:5050` | Optional; start with `docker compose up -d pgadmin`; default login `admin@example.com` / `secret` |
 
-Compose accepts the following environment settings, set in the repository-root `.env` file or exported in the shell. Keep this complete list and its defaults in sync with [docker-compose.yaml](../../docker-compose.yaml).
+Compose accepts the following environment settings, set in the `backend/.env` file or exported in the shell. Keep this complete list and its defaults in sync with [docker-compose.yaml](../../docker-compose.yaml).
 
 | Service    | Variable                        | Default              | Purpose                                                                                        |
 | ---------- | ------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------- |

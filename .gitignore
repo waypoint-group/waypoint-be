@@ -1,45 +1,13 @@
-# Binaries / build output
-bin/
-dist/
-build/
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-*.test
-*.out
-
-# Go workspace
-go.work
-go.work.sum
-
-# Coverage / profiling
-coverage.out
-*.coverprofile
-*.prof
-
-# Environment / secrets
+# Shared environment files and secrets
 .env
 .env.*
 !.env.example
 
-# Logs
-*.log
-
-# Temporary files
-tmp/
-temp/
-.cache/
-
-# IDEs / editors
+# Editor and OS files
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
-codesettings.json
-
-# OS files
 .DS_Store
 Thumbs.db

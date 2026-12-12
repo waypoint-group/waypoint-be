@@ -11,7 +11,7 @@ For a running local stack and manual token workflow, see [local setup](local-set
 
 ## Common commands
 
-Run these from the repository root:
+Run these from `backend/` (`cd backend` from the repository root):
 
 | Command                        | Purpose                                                              |
 | ------------------------------ | -------------------------------------------------------------------- |
