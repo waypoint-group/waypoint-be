@@ -1,24 +1,21 @@
-# Waypoint backend
+# Waypoint
 
-Waypoint is a Go and PostgreSQL backend for workspace based messaging.
+Waypoint is an open source workspace-based messaging platform.
 
-## Quick start
+## Development
 
-Requirements: Go 1.27.1 (see `go.mod`), Docker with Compose, and a reachable OIDC provider. For the local provider and database, run:
+- [Frontend](frontend/README.md)
+- [Backend](backend/README.md) · [Local setup](backend/docs/development/local-setup.md)
 
-```sh
-docker compose up -d --wait postgres keycloak
-export WAYPOINT_DATABASE_URL='postgres://postgres:secret@localhost:5433/waypoint?sslmode=disable'
-go run ./cmd/waypoint serve --migrate \
-  --jwt.issuer=http://localhost:8081/realms/waypoint \
-  --jwt.audience=waypoint-api
-```
+Install Go, Bun, Docker Compose, and `just`. Run `just install`, then copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local` and fill in their values. Follow the local setup guide for Keycloak credentials; set the frontend `BACKEND_URL` to `http://localhost:8080`.
 
-The API listens on port 8080. See [local setup](docs/development/local-setup.md) for user registration, configuration, and smoke checks.
+Run commands from this directory:
 
-## Documentation
+| Command      | Purpose                                                                     |
+| ------------ | --------------------------------------------------------------------------- |
+| `just run`   | Start database/auth dependencies, then run both apps; Ctrl-C stops the apps |
+| `just build` | Build both apps                                                             |
+| `just test`  | Run backend unit/integration tests and frontend Storybook browser tests     |
+| `just lint`  | Lint both apps                                                              |
 
-- [Developer guide](docs/development/README.md): setup, commands, tests, and code changes
-- [Architecture](docs/architecture/overview.md): packages, request flow, and implemented capabilities
-- [HTTP API](docs/api/README.md): routes, authentication, and response behavior
-- [Database](docs/database/README.md): schema, migrations, and sqlc workflow
+Use `just --list` for individual app commands.

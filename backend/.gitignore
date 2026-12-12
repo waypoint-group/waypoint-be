@@ -1,0 +1,14 @@
+# Binaries / build output
+build/
+*.test
+
+# Coverage / profiling
+coverage.out
+*.coverprofile
+*.prof
+
+# Logs
+*.log
+
+# Local editor settings
+codesettings.json

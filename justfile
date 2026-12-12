@@ -1,37 +1,66 @@
 default:
     @just --list
 
-run *args="":
-    go run ./cmd/waypoint {{args}}
+install:
+    cd backend && go mod download
+    cd frontend && bun install --frozen-lockfile
 
-build:
-    mkdir -p build
-    go build -o build/waypoint ./cmd/waypoint
+build: build-backend build-frontend
 
-test-unit *args="":
-    go test {{args}} ./...
+build-backend:
+    just --justfile backend/justfile build
 
-test *args="":
-    go test -count=1 -parallel=4 -timeout=10m {{args}} --tags integration ./...
+build-frontend:
+    cd frontend && bun run build
 
-fmt:
-    golangci-lint fmt ./...
+up:
+    docker compose -f backend/docker-compose.yaml up -d --wait
 
-vet:
-    go vet ./...
+down:
+    docker compose -f backend/docker-compose.yaml down -v
 
-lint:
-    golangci-lint run
+run: up
+    #!/usr/bin/env bash
+    set -euo pipefail
+    set -m
+    cleanup() {
+        trap - EXIT INT TERM
+        kill -- -"$backend_pid" -"$frontend_pid" 2>/dev/null || true
+        wait || true
+    }
+    just run-backend &
+    backend_pid=$!
+    just run-frontend &
+    frontend_pid=$!
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    wait -n "$backend_pid" "$frontend_pid"
 
-check: fmt vet test
+run-backend:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd backend
+    set -a
+    source .env
+    set +a
+    exec go run ./cmd/waypoint serve --migrate
 
-clean:
-    rm -rf build/
-    go clean
+run-frontend:
+    cd frontend && bun run dev
 
-generate-api:
-    go generate ./internal/api
+test: test-backend test-frontend
 
-check-api:
-    sh api/generate.sh --check
-    go test ./internal/httpx ./internal/waypoint
+test-backend:
+    just --justfile backend/justfile test
+
+test-frontend:
+    cd frontend && bunx --no-install vitest run
+
+lint: lint-backend lint-frontend
+
+lint-backend:
+    just --justfile backend/justfile lint
+
+lint-frontend:
+    cd frontend && bun run lint
